@@ -55,15 +55,41 @@ def padlock_on(s):
     return s
 
 
-def tally(img, x, y, groups, color=(210, 205, 190, 120)):
-    """Days counted into the wallpaper by someone who was here before."""
+def tally(img, x, y, marks, color=(210, 205, 190, 120)):
+    """Nights counted into the wallpaper: groups of five (four strokes and a
+    strike), then single strokes for the rest. The story needs an exact
+    count the player can read (docs/STORY_BIBLE_TH.md)."""
     d = ImageDraw.Draw(img)
-    for g in range(groups):
+    groups, rest = divmod(marks, 5)
+    for g in range(groups + (1 if rest else 0)):
         gx = x + (g % 6) * 34
         gy = y + (g // 6) * 30
-        for k in range(4):
+        strokes = 4 if g < groups else rest
+        for k in range(strokes):
             d.line((gx + k * 6, gy, gx + k * 6 + 1, gy + 20), fill=color, width=2)
-        d.line((gx - 3, gy + 16, gx + 22, gy + 4), fill=color, width=2)
+        if g < groups:
+            d.line((gx - 3, gy + 16, gx + 22, gy + 4), fill=color, width=2)
+
+
+def clock_face(hands):
+    """The pack's wall clock with its hands redrawn. "three" stops at 03:00
+    (Room01); "two_fifty_nine" is the same night one minute earlier (Room04)."""
+    s = sprite("C", 22).copy()
+    px = s.load()
+    face, hand = px[10, 12], px[15, 14]
+    for yy in range(8, 20):                 # wipe the pack's hands, keep ticks and rim
+        for xx in range(13, 20):
+            px[xx, yy] = face
+    for yy in (14, 15):                     # pivot
+        px[15, yy] = hand
+    for xx in range(16, 21):                # hour hand on the 3
+        px[xx, 14] = hand
+    minute = [(15, yy) for yy in range(6, 14)]
+    if hands == "two_fifty_nine":           # minute hand a breath short of 12
+        minute = [(15, yy) for yy in range(9, 14)] + [(14, yy) for yy in range(6, 9)]
+    for xx, yy in minute:
+        px[xx, yy] = hand
+    return s
 
 
 def build():
@@ -82,13 +108,14 @@ def build():
     curtain = trim(region("D", (48, 548, 96, 646)))       # red curtain
     r.place(curtain, win[0] - 6, win[3] + 12, k=2, shadow=False)
     r.place(curtain, win[2] + 6, win[3] + 12, k=2, shadow=False, flip=True)
-    r.place(sprite("C", 22), 770, 214, name="wall_clock", shadow=False)
+    three_am = os.environ.get("ROOM01_THREE_AM") == "1"
+    r.place(clock_face("two_fifty_nine" if three_am else "three"), 770, 214, name="wall_clock", shadow=False)
     paint = r.place(painting(), 960, 250, rotate=-4.0, name="painting", shadow=False)
     board = sprite("C", 95)                                  # pinned notes
     r.place(board, 1150, 200, k=3, name="notes", shadow=False)
     r.place(sprite("C", 14), 1300, 336, name="sideboard")
     door = r.place(sprite("E", 19), 1580, 304, k=3, name="door", shadow=False)
-    tally(r.img, 1426, 70, 11)
+    tally(r.img, 1426, 70, 8 if three_am else 7)
 
     # ---- floor
     rug = sprite("E", 0)
