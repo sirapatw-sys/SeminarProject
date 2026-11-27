@@ -71,6 +71,32 @@ def tally(img, x, y, marks, color=(210, 205, 190, 120)):
             d.line((gx - 3, gy + 16, gx + 22, gy + 4), fill=color, width=2)
 
 
+def door_chain(img, left, right, y):
+    """A chain across the door's latch side with a small three-dial lock and
+    a brass plaque under it (Room01 line B: the code 703)."""
+    d = ImageDraw.Draw(img)
+    metal, dark = (196, 196, 206, 255), (90, 90, 98, 255)
+    span = right - left
+    lock_x = left + span // 2
+    for i in range(0, span + 1, 7):                       # links, sagging to the lock
+        x = left + i
+        t = abs(x - lock_x) / max(1, span / 2)
+        yy = int(y + 14 * (1 - t * t))
+        if i % 14 == 0:
+            d.ellipse((x - 4, yy - 3, x + 4, yy + 3), outline=metal, width=2)
+        else:
+            d.line((x - 3, yy, x + 3, yy), fill=metal, width=2)
+    for sx in (left, right):                              # staples on door and frame
+        d.rectangle((sx - 3, y - 6, sx + 3, y + 4), fill=dark)
+    ly = y + 16
+    d.arc((lock_x - 7, ly - 10, lock_x + 7, ly + 2), 180, 360, fill=metal, width=3)
+    d.rectangle((lock_x - 10, ly - 3, lock_x + 10, ly + 14), fill=(176, 138, 58, 255))
+    for k in (-6, 0, 6):                                   # three dials
+        d.rectangle((lock_x + k - 2, ly + 1, lock_x + k + 2, ly + 10), fill=(60, 48, 30, 255))
+    d.rectangle((lock_x - 9, ly + 18, lock_x + 9, ly + 26), fill=(196, 160, 80, 255))   # plaque
+    d.line((lock_x - 6, ly + 22, lock_x + 6, ly + 22), fill=(90, 70, 40, 255))
+
+
 def clock_face(hands):
     """The pack's wall clock with its hands redrawn. "three" stops at 03:00
     (Room01); "two_fifty_nine" is the same night one minute earlier (Room04)."""
@@ -116,6 +142,8 @@ def build():
     r.place(sprite("C", 14), 1300, 336, name="sideboard")
     door = r.place(sprite("E", 19), 1580, 304, k=3, name="door", shadow=False)
     tally(r.img, 1426, 70, 8 if three_am else 7)
+    if not three_am:                                     # in Room04 the chain is already open
+        door_chain(r.img, 1588, 1648, 150)
 
     # ---- floor
     rug = sprite("E", 0)

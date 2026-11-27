@@ -106,6 +106,23 @@ namespace MysteryGame.Tests
                         Is.EqualTo("open_drawer"));
 
             state.AddItem("key");
+            // Story v2: the door also has a code chain (line B).
+            Assert.That(Build("Alice", "Room01").CurrentStep.stepId,
+                        Is.EqualTo("inspect_door_chain"));
+
+            state.SetFlag("saw_door_chain");
+            Assert.That(Build("Alice", "Room01").CurrentStep.stepId,
+                        Is.EqualTo("count_tally"));
+
+            state.SetFlag("counted_tally");
+            Assert.That(Build("Alice", "Room01").CurrentStep.stepId,
+                        Is.EqualTo("read_wall_clock"));
+
+            state.SetFlag("inspected_wall_clock");
+            Assert.That(Build("Alice", "Room01").CurrentStep.stepId,
+                        Is.EqualTo("open_door_chain"));
+
+            state.SetFlag("door_chain_open");
             Assert.That(Build("Alice", "Room01").CurrentStep.stepId,
                         Is.EqualTo("unlock_door"));
 

@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b75aa9e7779470c889557275485c8a2, type: 3}
+  m_Name: Alice_Brother
+  m_EditorClassIdentifier:
+  dialogueId: alice_brother
+  speakerId: Alice
+  speakerName: Alice
+  lines:
+  - "...นี่ เธอเคยมีใครสักคนรอเธออยู่ที่บ้านไหม"
+  - "ฉันมีน้องชายตัวเล็กๆ อยู่บ้านคนเดียว ...ถ้าฉันไม่กลับไป เขาจะต้องนั่งรอแบบนั้นทั้งคืน"
+  choices:
+  - optionText: "เราจะออกไปด้วยกัน เธอได้กลับไปหาน้องแน่"
+    responseText: "...อืม ขอบใจ ฉันไม่ได้ขอให้สัญญานะ แต่ฉันจะจำไว้"
+    actions:
+    - type: 0
+      targetId: alice_brother_unlocked
+      amount: 0
+      text: 
+    - type: 4
+      targetId: Alice
+      amount: 2
+      text: 
+    - type: 7
+      targetId: Alice
+      amount: 0
+      text: "Alice เล่าให้ผู้เล่นฟังว่ามีน้องชายรออยู่ที่บ้านคนเดียว"
+  - optionText: "เล่าเรื่องน้องให้ฟังอีกหน่อยสิ"
+    responseText: "...เขาชอบโทรมาถามว่าพี่จะถึงกี่โมง ช่างเถอะ ไปหาทางออกกันต่อ"
+    actions:
+    - type: 0
+      targetId: alice_brother_unlocked
+      amount: 0
+      text: 
+    - type: 4
+      targetId: Alice
+      amount: 1
+      text: 
+    - type: 7
+      targetId: Alice
+      amount: 0
+      text: "Alice เล่าให้ผู้เล่นฟังว่ามีน้องชายรออยู่ที่บ้านคนเดียว"

@@ -24,16 +24,16 @@ MonoBehaviour:
   backstory:
   - factId: "alice_memory"
     when: []
-    statement: "จำไม่ได้ว่ามาอยู่ในตึกนี้ได้อย่างไร ความจำสุดท้ายคือกำลังเดินกลับบ้านตอนหัวค่ำ"
+    statement: "จำไม่ได้ว่ามาอยู่ในตึกนี้ได้อย่างไร ความจำสุดท้ายคือกำลังเดินกลับบ้านตอนฝนเริ่มตกหนัก มีคนที่บ้านโทรมาถามว่าจะถึงกี่โมง"
     protectedTerms:
-    - "เดินกลับบ้านตอนหัวค่ำ"
+    - "เดินกลับบ้านตอนฝนเริ่มตกหนัก"
   secrets:
   - factId: "alice_brother"
     when:
-    - type: 4
-      targetId: "Alice"
+    - type: 0
+      targetId: "alice_brother_unlocked"
       secondaryId: ""
-      amount: 70
+      amount: 0
     statement: "มีน้องชายตัวเล็กรออยู่ที่บ้านคนเดียว อลิซกลัวว่าน้องจะอยู่ไม่ได้ถ้าไม่มีเธอ นั่นคือเหตุผลที่รีบอยากออกไปมากกว่าที่แสดงออก"
     protectedTerms:
     - "น้องชาย"
@@ -192,6 +192,42 @@ MonoBehaviour:
       targetId: "ghost_lullaby_played"
       secondaryId: ""
       amount: 0
+  - factId: "door_chain_plaque"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room01.door_chain_plaque.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "door_tally"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room01.door_tally.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "wall_clock_three"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room01.wall_clock_three.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "family_photo"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room01.family_photo.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "floor_papers_1951"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room01.floor_papers_1951.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "door_chain_code"
+    when:
+    - type: 0
+      targetId: "saw_door_chain"
+      secondaryId: ""
+      amount: 0
   forbiddenFactIds: []
   evidenceReactions:
   - factId: painting_arrow
@@ -251,6 +287,38 @@ MonoBehaviour:
     when: []
     reply: "...ได้ของจริงมาแล้วสินะ เก็บไว้ให้ดี แล้วค่อยดูว่าเราทำขั้นไหนต่อได้"
     repeatReply: "ฉันเห็นกุญแจนี้แล้ว เก็บไว้กับเธอเถอะ ไม่ต้องส่งให้ฉัน"
+    relationshipDelta: 1
+  - factId: family_photo
+    when:
+    - type: 4
+      targetId: Alice
+      amount: 40
+    reply: "...เด็กในรูปรอพ่ออยู่สินะ ที่บ้านฉันก็มีคนตัวเล็กๆ รอฉันอยู่เหมือนกัน ...ช่างเถอะ ไม่ได้สำคัญอะไรหรอก"
+    repeatReply: "รูปนี้ฉันดูแล้ว ...ถ้าอยากรู้เรื่องที่บ้านฉัน ถามตรงๆ ก็ได้"
+    relationshipDelta: 2
+    actions:
+    - type: 0
+      targetId: alice_brother_unlocked
+      amount: 0
+      text: 
+    - type: 7
+      targetId: Alice
+      amount: 0
+      text: "Alice เผลอเล่าว่ามีคนตัวเล็กๆ รออยู่ที่บ้าน หลังเห็นรูปเด็กหญิงที่รอพ่อ"
+  - factId: family_photo
+    when: []
+    reply: "...รูปเก่ามาก เด็กคนนี้ดูเหมือนกำลังรอใครสักคน"
+    repeatReply: "ฉันดูรูปนี้แล้ว"
+    relationshipDelta: 1
+  - factId: door_tally
+    when: []
+    reply: "...เจ็ดเส้น ถ้าเป็นการนับคืน ก็แปลว่ามีคนอยู่ที่นี่มาเจ็ดคืนแล้ว ...ฉันไม่ชอบความคิดนี้เลย"
+    repeatReply: "รอยขีดเจ็ดเส้นนั่นฉันจำได้"
+    relationshipDelta: 1
+  - factId: wall_clock_three
+    when: []
+    reply: "นาฬิกาหยุดตอนตีสาม ...ในห้องนี้ไม่มีอะไรเดินเลยสักอย่าง"
+    repeatReply: "ฉันรู้แล้วว่านาฬิกาหยุดที่ตีสาม"
     relationshipDelta: 1
   givesHints: 1
   refuseHintLine: ""
