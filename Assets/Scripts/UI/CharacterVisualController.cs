@@ -258,6 +258,7 @@ public class CharacterVisualController : MonoBehaviour
             visualTransform.localPosition += transform.InverseTransformVector(new Vector3(-leanSide * 0.018f * bend, -0.02f * bend, 0f));
         }
         ApplyStartle();
+        ApplyGesture();
 
         // Lower characters render in front, matching a top-down room.
         visualRenderer.sortingOrder =
@@ -284,6 +285,66 @@ public class CharacterVisualController : MonoBehaviour
         float hop = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.28f)) * 0.16f;
         float shiver = Mathf.Sin(t * 75f) * 0.025f * (1f - t / StartleSeconds);
         visualTransform.localPosition += new Vector3(shiver / sx, hop / sy, 0f);
+    }
+
+    // ---------------------------------------------------------- gestures
+    // Talking body language (NpcExpressionController): a one-off gesture
+    // tween plus a held pose while listening or thinking. Offsets apply to the
+    // artwork only, after the walk/idle motion, like the startle.
+    private const float GestureSeconds = 0.9f;
+    private MysteryGame.Knowledge.GestureKind gesture;
+    private float gestureAt = -10f;
+    private float gestureStrength = 1f;
+    private float listenBlend, thinkBlend;
+    public bool Listening { get; set; }
+    public bool Thinking { get; set; }
+    public MysteryGame.Knowledge.GestureKind CurrentGesture
+    {
+        get { return Time.time - gestureAt <= GestureSeconds ? gesture : MysteryGame.Knowledge.GestureKind.None; }
+    }
+
+    public void PlayGesture(MysteryGame.Knowledge.GestureKind kind, float strength)
+    {
+        gesture = kind;
+        gestureStrength = Mathf.Clamp(strength, 0.2f, 2f);
+        gestureAt = Time.time;
+    }
+
+    private void ApplyGesture()
+    {
+        if (visualTransform == null) return;
+        listenBlend = Mathf.MoveTowards(listenBlend, Listening ? 1f : 0f, Time.deltaTime * 4f);
+        thinkBlend = Mathf.MoveTowards(thinkBlend, Thinking ? 1f : 0f, Time.deltaTime * 4f);
+        float sx = Mathf.Max(Mathf.Abs(transform.lossyScale.x), 0.01f);
+        float sy = Mathf.Max(Mathf.Abs(transform.lossyScale.y), 0.01f);
+        float facing = visualTransform.localScale.x < 0f ? -1f : 1f;
+        float angle = listenBlend * 3f * facing + thinkBlend * Mathf.Sin(Time.time * 2.2f) * 3f;
+        Vector3 offset = Vector3.zero;
+        float stretchX = 1f, stretchY = 1f;
+
+        float t = Time.time - gestureAt;
+        if (t >= 0f && t <= GestureSeconds && gesture != MysteryGame.Knowledge.GestureKind.None)
+        {
+            float k = gestureStrength * (1f - t / GestureSeconds);
+            float wave = Mathf.Sin(t / GestureSeconds * Mathf.PI * 4f);
+            float once = Mathf.Sin(Mathf.Clamp01(t / GestureSeconds) * Mathf.PI);
+            switch (gesture)
+            {
+                case MysteryGame.Knowledge.GestureKind.Nod: offset.y -= Mathf.Abs(wave) * 0.05f * k; break;
+                case MysteryGame.Knowledge.GestureKind.ShakeHead: angle += wave * 6f * k; break;
+                case MysteryGame.Knowledge.GestureKind.Shrug: stretchY += once * 0.06f * gestureStrength; offset.y += once * 0.03f * gestureStrength; break;
+                case MysteryGame.Knowledge.GestureKind.CrossArms: stretchX -= once * 0.05f * gestureStrength; break;
+                case MysteryGame.Knowledge.GestureKind.Point: angle -= once * 8f * facing * gestureStrength; break;
+                case MysteryGame.Knowledge.GestureKind.StepBack: offset.x -= once * 0.14f * facing * gestureStrength; break;
+                case MysteryGame.Knowledge.GestureKind.Hop: offset.y += Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.35f)) * 0.18f * gestureStrength; break;
+                case MysteryGame.Knowledge.GestureKind.LookAway: angle += once * 5f * facing * gestureStrength; offset.x += once * 0.05f * facing * gestureStrength; break;
+            }
+        }
+
+        visualTransform.localRotation *= Quaternion.Euler(0f, 0f, angle);
+        visualTransform.localPosition += new Vector3(offset.x / sx, offset.y / sy, 0f);
+        visualTransform.localScale = new Vector3(visualTransform.localScale.x * stretchX,
+            visualTransform.localScale.y * stretchY, visualTransform.localScale.z);
     }
 
     private void UpdateWalkAnimation(Vector2 moveVector, bool isMoving)

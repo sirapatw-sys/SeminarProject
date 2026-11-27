@@ -1198,10 +1198,12 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
                "\"referencedFactIds\":{\"type\":\"array\"," +
                "\"items\":{\"type\":\"string\"}}," +
                "\"emotion\":{\"type\":\"string\"}," +
+               "\"gesture\":{\"type\":\"string\"}," +
+               "\"intensity\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}," +
                "\"playerTone\":{\"type\":\"string\",\"enum\":[\"hostile\",\"cold\",\"neutral\",\"friendly\",\"kind\"]}" +
                (actions ? ",\"actionQuote\":{\"type\":\"string\"},\"companionAction\":{\"type\":\"string\",\"enum\":[" + enumValues + "]}" : "") + worldSchema + "}," +
                "\"required\":[\"reply\",\"relationshipDelta\"," +
-               "\"referencedFactIds\",\"emotion\",\"playerTone\"" + (actions ? ",\"actionQuote\",\"companionAction\"" : "") +
+               "\"referencedFactIds\",\"emotion\",\"gesture\",\"intensity\",\"playerTone\"" + (actions ? ",\"actionQuote\",\"companionAction\"" : "") +
                (worldSchema.Length > 0 ? ",\"worldIntent\"" : "") + "]," +
                "\"additionalProperties\":false}";
     }
@@ -1209,7 +1211,7 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
     /// <summary>The system instruction for chat-completions providers, which get no schema.</summary>
     public static string CompatibleReplyFormat(IList<string> actionIds)
     {
-        string format = "Return only JSON with reply, relationshipDelta (-15 to 10), referencedFactIds (array of canon fact ids you used) and emotion (one of the listed emotion ids, or an empty string) and playerTone (hostile, cold, neutral, friendly or kind)";
+        string format = "Return only JSON with reply, relationshipDelta (-15 to 10), referencedFactIds (array of canon fact ids you used) and emotion (one of the listed emotion ids, or an empty string) and gesture (one of the listed gesture ids, or an empty string) and intensity (1 subtle, 2 normal, 3 strong, or 0) and playerTone (hostile, cold, neutral, friendly or kind)";
         if (actionIds != null && actionIds.Count > 0)
             format += " and companionAction (exactly one of: " + string.Join(", ", actionIds) + ")" +
                 " and actionQuote (the player's exact words that ask for that action, or an empty string)";
@@ -1317,6 +1319,12 @@ public class GeneratedChatReply
 
     /// <summary>Optional face for the emotion box; empty when none.</summary>
     public string emotion;
+
+    /// <summary>Optional gesture id from the NPC's list; empty when none. Checked before use.</summary>
+    public string gesture;
+
+    /// <summary>How strong the gesture is: 1 subtle, 2 normal, 3 strong (0 = not given).</summary>
+    public int intensity;
 
     /// <summary>
     /// How the AI read the player's message: hostile, cold, neutral,

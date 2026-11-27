@@ -24,15 +24,39 @@ MonoBehaviour:
   - emotionId: "shock"
     meaning: "ตกใจสุดขีด — มีอะไรโผล่มา เสียงดัง หรือพูดถึงผีขึ้นมากะทันหัน"
     sprite: {fileID: 21300000, guid: 2cabf468adcc49fda9748f57191c240b, type: 3}
+    aliases:
+    - "surprised"
   - emotionId: "flustered"
     meaning: "เขิน ประหม่า หงุดหงิด โวยวาย — โดนแซว โดนชม โดนทัก หรือโดนรินะดุ"
     sprite: {fileID: 21300000, guid: 95a3816570e44a99b40ab45725c993a3, type: 3}
+    aliases:
+    - "embarrassed"
   - emotionId: "cry"
     meaning: "กลัวจนน้ำตาคลอ — เรื่องผีหนักขึ้น หรือรู้สึกโดนทิ้ง"
     sprite: {fileID: 21300000, guid: 2114797cf1374d5ea9542f3f640dd8c4, type: 3}
+    aliases:
+    - "sad"
   - emotionId: "blank"
     meaning: "อึ้ง พูดไม่ออก หรือน้อยใจจนหน้าบึ้ง"
     sprite: {fileID: 21300000, guid: 9652c15088914165992ee06c2a7dcfe9, type: 3}
+    aliases:
+    - "neutral"
+  - emotionId: "happy"
+    meaning: "ดีใจ ยิ้ม พอใจ"
+    sprite: {fileID: 21300000, guid: 36368784e664bedc7fee2266edaa641c, type: 3}
+    aliases: []
+  - emotionId: "angry"
+    meaning: "โกรธ ไม่พอใจ"
+    sprite: {fileID: 21300000, guid: 5d8e1b0e7b7b8ff137b046584847f8b1, type: 3}
+    aliases: []
+  - emotionId: "thinking"
+    meaning: "ครุ่นคิด กำลังหาคำตอบ"
+    sprite: {fileID: 21300000, guid: 2c0f535e7fc89a3a507e4648b2ae27c4, type: 3}
+    aliases: []
+  - emotionId: "nervous"
+    meaning: "กังวล ประหม่า"
+    sprite: {fileID: 21300000, guid: 5c5ea899fc4372de14c2206486105c79, type: 3}
+    aliases: []
   backstory:
   - factId: "stelle_arrival"
     when: []

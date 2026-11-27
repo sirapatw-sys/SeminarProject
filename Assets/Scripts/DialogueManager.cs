@@ -938,6 +938,7 @@ public class DialogueManager : MonoBehaviour
         chatInput.characterLimit = 400;
         chatInput.lineType = TMP_InputField.LineType.SingleLine;
         chatInput.onEndEdit.AddListener(HandleChatEndEdit);
+        chatInput.onValueChanged.AddListener(HandleChatTyping);
 
         sendButton = CreateRuntimeButton(
             composer.transform,
@@ -1416,6 +1417,7 @@ public class DialogueManager : MonoBehaviour
         HintRequest activeHint;
         if (!HintRequestScope.TryGet(activeNpcId, out activeHint)) lastTypedMessage = playerMessage;
         chatRequestInProgress = true;
+        ReactToSentMessage(playerMessage);
         if (evidencePicker != null) evidencePicker.RefreshAvailability();
         chatRequestSerial++;
         chatRequestDeadline = Time.unscaledTime + ChatRequestTimeoutSeconds;
@@ -1488,6 +1490,30 @@ public class DialogueManager : MonoBehaviour
     {
         var actor = MysteryGame.Companions.NpcCompanionController.Find(activeNpcId, GameState.Instance?.GetCurrentScene());
         return actor == null ? string.Empty : MysteryGame.Companions.CompanionWorldCommands.FocusContext(actor, WorldCommandSession);
+    }
+
+    /// <summary>The NPC leans in to listen once the player starts typing.</summary>
+    private void HandleChatTyping(string value)
+    {
+        if (string.IsNullOrEmpty(value) || !IsDialogueOpen || chatRequestInProgress) return;
+        NpcExpressionController expression = NpcExpressionController.For(activeNpcId);
+        if (expression != null && expression.Current == NpcExpressionController.Mode.Idle) expression.Listen();
+    }
+
+    /// <summary>
+    /// The instant reaction to a sent message (face and gesture from the
+    /// message's tone), then thinking until the reply arrives.
+    /// </summary>
+    private void ReactToSentMessage(string playerMessage)
+    {
+        PlayerTone tone = PlayerToneClassifier.Read(playerMessage).Tone;
+        NpcProfileData profile = KnowledgeLibrary.GetNpc(activeNpcId);
+        ToneReaction reaction = profile != null ? profile.ReactionFor(tone) : null;
+        if (reaction != null && profile.FindEmotion(reaction.emotionId) != null) ShowEmotion(activeNpcId, reaction.emotionId);
+        NpcExpressionController expression = NpcExpressionController.For(activeNpcId);
+        if (expression == null) return;
+        expression.React(tone);
+        expression.Think();
     }
 
     private void HandleChatEndEdit(string value)
@@ -1644,14 +1670,22 @@ public class DialogueManager : MonoBehaviour
             ":</b></color> " + EscapeRichText(reply.reply) +
             insight + serviceNotice);
         AnimateSpeakerForText(reply.reply);
-        if (string.IsNullOrWhiteSpace(reply.emotion))
+        // The reply's own face and gesture when the NPC has them, otherwise
+        // the reaction to how the player spoke.
+        PlayerTone replyTone = PlayerToneClassifier.Read(playerMessage).Tone;
+        string shownEmotion;
+        GestureCue replyGesture;
+        NpcExpressionController.Resolve(KnowledgeLibrary.GetNpc(activeNpcId), reply.emotion, reply.gesture,
+            replyTone, out shownEmotion, out replyGesture);
+        if (string.IsNullOrWhiteSpace(shownEmotion))
         {
             HideEmotion();
         }
         else
         {
-            ShowEmotion(activeNpcId, reply.emotion);
+            ShowEmotion(activeNpcId, shownEmotion);
         }
+        NpcExpressionController.For(activeNpcId)?.Play(reply.emotion, reply.gesture, reply.intensity, replyTone);
 
         DialogueSignals.PublishTypedReply(activeNpcId, playerMessage);
         HintRequestScope.End();
@@ -1729,6 +1763,7 @@ public class DialogueManager : MonoBehaviour
         PendingCompanionHelp = null;
         ReadingContext = null;
         WorldCommandSession.Clear();
+        NpcExpressionController.For(activeNpcId)?.Idle();
         HintRequestScope.End();
         HintRequestPanel.Close();
         HintShopUI.Close();

@@ -296,6 +296,14 @@ namespace MysteryGame.Knowledge
                 sb.AppendLine();
             }
 
+            sb.AppendLine("--- ท่าทาง (ช่อง gesture) ---");
+            var gestureIds = new List<string>();
+            foreach (GestureCue cue in Npc.Gestures)
+                if (cue != null && !string.IsNullOrWhiteSpace(cue.gestureId)) gestureIds.Add(cue.gestureId);
+            sb.AppendLine(string.Join(", ", gestureIds));
+            sb.AppendLine("ใส่ gesture เป็นหนึ่งในรายการนี้ที่เข้ากับคำตอบ หรือสตริงว่าง และ intensity 1 (เบา) ถึง 3 (ชัด)");
+            sb.AppendLine();
+
             return sb.ToString();
         }
 
