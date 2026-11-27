@@ -22,6 +22,8 @@ namespace MysteryGame.Core
         public int[] hintTierCosts = { 0, 1, 2, 3, 5 };
         [Tooltip("At or above this relationship every paid tier costs one token less.")]
         [Range(0, 100)] public int hintDiscountRelationship = 75;
+        [Tooltip("Hint tokens a new game starts with.")]
+        [Min(0)] public int startingHintTokens = 3;
 
         [TextArea(2, 5)] public string[] introLines;
         public List<RoomKnowledgeData> rooms = new List<RoomKnowledgeData>();

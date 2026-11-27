@@ -95,6 +95,19 @@ namespace MysteryGame.Knowledge
             return offer;
         }
 
+        /// <summary>
+        /// What this NPC offers right now for the step the context points at
+        /// (message = what the player last said, for the topic).
+        /// </summary>
+        public static HintOffer OfferFor(string npcId, string roomId, GameState state, string message,
+            out PuzzleStep target)
+        {
+            NpcKnowledgeContext context = NpcKnowledgeContextBuilder.Build(npcId, roomId, state, true,
+                new HintRequest { Tier = HintTier.Nudge, Message = message ?? string.Empty });
+            target = context.HintTarget;
+            return Offer(context.Npc, state, context.Room, target);
+        }
+
         /// <summary>Records that a tier was given, so asking again is free.</summary>
         public static void RecordGiven(GameState state, RoomKnowledgeData room, PuzzleStep step, HintTier tier)
         {

@@ -50,6 +50,7 @@ public class DialogueManager : MonoBehaviour
     private const float TalkBobPixels = 6f;
     private TMP_InputField chatInput;
     private Button sendButton;
+    private Button hintButton;
     private Button closeButton;
     private GameObject chatComposerObject;
     private bool chatRequestInProgress;
@@ -62,6 +63,9 @@ public class DialogueManager : MonoBehaviour
     private int chatRequestSerial;
     private float chatRequestDeadline;
     private string pendingPlayerMessage;
+    // The last thing the player typed, used as the topic when they press
+    // the hint button ("how do I open this chain?" then 💡).
+    private string lastTypedMessage = string.Empty;
     private float chatTraceStartedAt;
     private string chatTraceRequest;
     internal MysteryGame.Companions.PendingCompanionHelp PendingCompanionHelp;
@@ -117,6 +121,64 @@ public class DialogueManager : MonoBehaviour
             !chatRequestInProgress && !showingChoiceResponse && string.IsNullOrEmpty(choiceCompletionFlag) &&
             chatComposerObject != null && chatComposerObject.activeSelf &&
             KnowledgeLibrary.GetNpc(activeNpcId) != null; }
+    }
+
+    public string ActiveSpeakerName { get { return activeSpeakerName; } }
+
+    /// <summary>The hint button can be used: a talk with a known NPC, nothing pending.</summary>
+    public bool CanRequestHint
+    {
+        get { return CanShareEvidence && KnowledgeLibrary.GetRoom(GameState.Instance.GetCurrentScene()) != null; }
+    }
+
+    /// <summary>What the current NPC offers for the step the context points at.</summary>
+    public HintOffer PreviewHintOffer(out PuzzleStep target)
+    {
+        target = null;
+        GameState state = GameState.Instance;
+        if (!CanRequestHint || state == null) return default(HintOffer);
+        return HintTierPolicy.OfferFor(activeNpcId, state.GetCurrentScene(), state, lastTypedMessage, out target);
+    }
+
+    /// <summary>
+    /// Asks the current NPC for a hint of this tier. Returns null when the
+    /// request started, else why it did not (nothing is charged then).
+    /// Tokens are taken in CompleteTypedReply, once a hint was really shown.
+    /// </summary>
+    public string TryRequestTieredHint(HintTier tier)
+    {
+        if (!CanRequestHint || chatInput == null) return "ตอนนี้ขอคำใบ้ไม่ได้";
+        GameState state = GameState.Instance;
+        PuzzleStep target;
+        HintOffer offer = PreviewHintOffer(out target);
+        if (target == null) return "ตอนนี้ไม่มีขั้นที่ต้องใบ้แล้ว";
+        if (!offer.Allows(tier)) return "ตัวละครนี้ยังไม่ยอมบอกละเอียดขนาดนั้น";
+        if (!HintWallet.CanAfford(state, offer.CostOf(tier))) return "token ไม่พอ ซื้อเพิ่มได้ที่ร้านค้า";
+
+        HintRequestScope.Begin(activeNpcId, new HintRequest { Tier = tier, Message = lastTypedMessage });
+        chatInput.text = "(ขอคำใบ้: " + HintTierLabel(tier) + ")";
+        // A started request bumps the serial; an offline or authored reply
+        // may already have completed (and charged) by the time this returns.
+        int serialBefore = chatRequestSerial;
+        SendTypedMessage();
+        if (chatRequestSerial == serialBefore)
+        {
+            HintRequestScope.End();
+            return "ตอนนี้ขอคำใบ้ไม่ได้";
+        }
+        return null;
+    }
+
+    public static string HintTierLabel(HintTier tier)
+    {
+        switch (tier)
+        {
+            case HintTier.Nudge: return "ใบ้กว้างๆ";
+            case HintTier.Direction: return "บอกทิศทาง";
+            case HintTier.Link: return "บอกว่าอะไรต่อกัน";
+            case HintTier.Method: return "บอกวิธีทำ";
+            default: return "เฉลยขั้นนี้";
+        }
     }
 
     public bool TryShareEvidence(string factId)
@@ -181,6 +243,8 @@ public class DialogueManager : MonoBehaviour
         if (IsDialogueOpen && !AiSettingsPanel.HoldsKeyboard &&
             Input.GetKeyDown(KeyCode.Escape))
         {
+            // The hint panel and shop close themselves on Escape.
+            if (HintRequestPanel.IsOpen || HintShopUI.IsOpen) return;
             if (evidencePicker != null && evidencePicker.IsOpen)
             {
                 evidencePicker.Close();
@@ -851,7 +915,7 @@ public class DialogueManager : MonoBehaviour
         inputRect.anchorMin = Vector2.zero;
         inputRect.anchorMax = Vector2.one;
         inputRect.offsetMin = new Vector2(18f, 6f);
-        inputRect.offsetMax = new Vector2(-344f, -6f); // room for the mic, หลักฐาน and ส่ง
+        inputRect.offsetMax = new Vector2(-410f, -6f); // room for ใบ้, the mic, หลักฐาน and ส่ง
 
         TMP_Text inputText = CreateInputText(
             inputObject.transform,
@@ -896,6 +960,15 @@ public class DialogueManager : MonoBehaviour
         evidencePicker = composer.AddComponent<EvidencePickerUI>();
         evidencePicker.Configure(this, composer.transform, dialoguePanel.transform, nameText.font);
         composer.AddComponent<VoiceInputButton>().Configure(this, composer.transform, chatInput, nameText.font);
+
+        hintButton = CreateRuntimeButton(composer.transform, "HintButton", "ใบ้", new Color(0.55f, 0.42f, 0.16f));
+        RectTransform hintRect = hintButton.GetComponent<RectTransform>();
+        hintRect.anchorMin = new Vector2(1f, 0f);
+        hintRect.anchorMax = new Vector2(1f, 1f);
+        hintRect.pivot = new Vector2(1f, 0.5f);
+        hintRect.anchoredPosition = new Vector2(-342f, 0f);
+        hintRect.sizeDelta = new Vector2(60f, -12f);
+        hintButton.onClick.AddListener(() => HintRequestPanel.Show(this));
     }
 
     private TMP_Text CreateInputText(
@@ -1340,6 +1413,8 @@ public class DialogueManager : MonoBehaviour
         }
 
         chatInput.text = string.Empty;
+        HintRequest activeHint;
+        if (!HintRequestScope.TryGet(activeNpcId, out activeHint)) lastTypedMessage = playerMessage;
         chatRequestInProgress = true;
         if (evidencePicker != null) evidencePicker.RefreshAvailability();
         chatRequestSerial++;
@@ -1442,6 +1517,7 @@ public class DialogueManager : MonoBehaviour
         CancelChatOperation();
         if (!IsDialogueOpen)
         {
+            HintRequestScope.End();
             return;
         }
 
@@ -1522,6 +1598,13 @@ public class DialogueManager : MonoBehaviour
                 state.AddJournalEntry(reply.hintId, "คำใบ้จาก " + activeSpeakerName,
                     hintReply != null && hintReply.hintId == reply.hintId ? hintReply.reply : reply.reply))
                 JournalUI.NotifyNewEntry();
+            // A bought hint is paid for only now that it is on screen.
+            if (knowledge.RequestedTier.HasValue && !string.IsNullOrWhiteSpace(reply.hintId))
+            {
+                if (HintWallet.TrySpend(state, knowledge.HintCost))
+                    HintTierPolicy.RecordGiven(state, knowledge.Room, knowledge.HintTarget, knowledge.RequestedTier.Value);
+                else Debug.LogWarning("Hint shown but the wallet no longer covers it; not charged.");
+            }
             state.AddConversationTurn(
                 activeNpcId, ConversationTurn.Player, playerMessage);
             state.AddConversationTurn(activeNpcId, activeNpcId, reply.reply);
@@ -1571,6 +1654,7 @@ public class DialogueManager : MonoBehaviour
         }
 
         DialogueSignals.PublishTypedReply(activeNpcId, playerMessage);
+        HintRequestScope.End();
 
         chatInput.interactable = true;
         sendButton.interactable = true;
@@ -1645,6 +1729,10 @@ public class DialogueManager : MonoBehaviour
         PendingCompanionHelp = null;
         ReadingContext = null;
         WorldCommandSession.Clear();
+        HintRequestScope.End();
+        HintRequestPanel.Close();
+        HintShopUI.Close();
+        lastTypedMessage = string.Empty;
         ConversationVersion++;
         chatRequestSerial++;
         chatRequestInProgress = false;

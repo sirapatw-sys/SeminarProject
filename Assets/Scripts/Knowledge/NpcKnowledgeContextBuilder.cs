@@ -16,6 +16,12 @@ namespace MysteryGame.Knowledge
 
         public static NpcKnowledgeContext BuildForMessage(string npcId, string roomId, GameState state, string message)
         {
+            // The hint button's request overrides reading the message: it is a
+            // hint, of a chosen tier, whatever the wording says.
+            HintRequest buttonRequest;
+            if (HintRequestScope.TryGet(npcId, out buttonRequest))
+                return Build(npcId, roomId, state, true, buttonRequest);
+
             RoomKnowledgeData room = KnowledgeLibrary.GetRoom(roomId);
             var scenario = room != null ? room.companionScenario : null;
             bool companion = scenario != null && scenario.npcId == npcId && state != null &&

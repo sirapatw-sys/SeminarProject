@@ -729,6 +729,30 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
         return null;
     }
 
+    /// <summary>
+    /// The situation behind a bought hint, for tone only: how much the player
+    /// paid for, how often they failed here, and how the NPC feels. No item,
+    /// fact, place or step name goes in, so it can add nothing to the hint.
+    /// </summary>
+    public static string HintSituationLines(NpcKnowledgeContext knowledge)
+    {
+        var lines = new StringBuilder();
+        if (knowledge == null || !knowledge.RequestedTier.HasValue) return string.Empty;
+        string[] tierNames = { "ใบ้กว้างๆ", "บอกทิศทาง", "บอกว่าอะไรต่อกัน", "บอกวิธีทำ", "เฉลยขั้นนี้" };
+        lines.AppendLine("ผู้เล่นขอคำใบ้ระดับ: " + tierNames[(int)knowledge.RequestedTier.Value]);
+        GameState state = GameState.Instance;
+        PuzzleStep step = knowledge.HintTarget;
+        int failed = state != null && step != null && !string.IsNullOrWhiteSpace(step.interactionId)
+            ? state.GetCounter(CounterIds.Attempts(step.interactionId)) : 0;
+        if (failed > 0) lines.AppendLine("ผู้เล่นลองผิดที่จุดนี้มาแล้ว " + failed + " ครั้ง ให้น้ำเสียงเห็นใจหรือให้กำลังใจตามบุคลิก");
+        if (state != null && knowledge.Npc != null && knowledge.Npc.emotionHintCaps != null)
+            foreach (var cap in knowledge.Npc.emotionHintCaps)
+                if (cap != null && state.HasNpcEmotion(knowledge.NpcId, cap.emotionId))
+                    lines.AppendLine("อารมณ์ตอนนี้ " + cap.emotionId + " = " +
+                        Mathf.RoundToInt(state.GetNpcEmotion(knowledge.NpcId, cap.emotionId)) + "/100");
+        return lines.ToString();
+    }
+
     public static bool ContainsAnyNegative(string text)
     {
         return PlayerIntentClassifier.IsHostile(text);
@@ -780,6 +804,8 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
             hintPrompt.AppendLine("น้ำเสียงตามความสัมพันธ์: " + knowledge.Tone);
             hintPrompt.AppendLine("ระดับที่อนุญาต: " + knowledge.AllowedHintLevel);
             hintPrompt.AppendLine("ข้อมูลคำใบ้ที่ล็อกไว้: " + authoredHint.reply);
+            if (knowledge.RequestedTier.HasValue)
+                hintPrompt.Append(HintSituationLines(knowledge));
             hintPrompt.AppendLine(NpcReplyPolicy.HintStyleContract);
             hintPrompt.AppendLine("ผู้เล่นพูดว่า: " + playerMessage);
             return hintPrompt.ToString();

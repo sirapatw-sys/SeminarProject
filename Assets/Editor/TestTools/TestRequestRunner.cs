@@ -41,6 +41,10 @@ public static class TestRequestRunner
         nextPoll = EditorApplication.timeSinceStartup + 2.0;
         if (!File.Exists(RequestFile) || EditorApplication.isCompiling ||
             EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isUpdating) return;
+        // Pick up edited scripts first: a recompile in the middle of a run
+        // reloads the domain and silently ends it. Try again after reload.
+        AssetDatabase.Refresh();
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
         string request = File.ReadAllText(RequestFile).Trim();
         File.Delete(RequestFile);
         Run(request == "PlayMode" ? TestMode.PlayMode : TestMode.EditMode);
