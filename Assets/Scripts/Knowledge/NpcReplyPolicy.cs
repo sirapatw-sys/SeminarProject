@@ -167,13 +167,19 @@ namespace MysteryGame.Knowledge
             if (string.IsNullOrWhiteSpace(text)) text = context.CompletedSteps == context.TotalSteps
                 ? "ทำครบทุกขั้นของห้องนี้แล้ว"
                 : "ตอนนี้เรายังไม่มีคำใบ้ที่ยืนยันได้ ลองทบทวนบันทึกที่พบก่อนนะ";
-            bool hint = context.CurrentStep != null &&
+            // A tiered request hints the step chosen from context; a typed
+            // request keeps the first open step and its legacy id format.
+            PuzzleStep step = context.RequestedTier.HasValue ? context.HintTarget : context.CurrentStep;
+            bool hint = step != null &&
                 !string.IsNullOrWhiteSpace(context.DeterministicHint);
+            string level = context.RequestedTier.HasValue
+                ? "T" + (int)context.RequestedTier.Value
+                : context.AllowedHintLevel.ToString();
             return new GeneratedChatReply
             {
                 reply = text, referencedFactIds = Array.Empty<string>(),
-                hintId = hint ? "hint." + context.Room.roomId + "." + context.CurrentStep.stepId +
-                    "." + context.NpcId + "." + context.AllowedHintLevel : null
+                hintId = hint ? "hint." + context.Room.roomId + "." + step.stepId +
+                    "." + context.NpcId + "." + level : null
             };
         }
 

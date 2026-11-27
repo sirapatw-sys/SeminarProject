@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Generic;
+using MysteryGame.Core;
+using MysteryGame.Knowledge;
+
+namespace MysteryGame.Story
+{
+    public enum DeductionAnswerResult
+    {
+        Accepted,
+        UnknownQuestion,
+        UnknownOption,
+        NotEnoughEvidence,
+        EvidenceNotHeld,
+    }
+
+    /// <summary>One piece of evidence the board can offer, with its display title.</summary>
+    public struct DeductionEvidence
+    {
+        public string Id;
+        public string Title;
+    }
+
+    /// <summary>
+    /// Rules of the truth board, separate from its UI so they can be tested.
+    /// All answers live in flags, so the board survives save/load:
+    /// deduction.&lt;id&gt;.&lt;q&gt;.answered / .correct / .chose.&lt;option&gt;.
+    /// </summary>
+    public static class DeductionEngine
+    {
+        public const string FlagPrefix = "flag:";
+        public const string SecretPrefix = "secret:";
+
+        public static string AnsweredFlag(DeductionData data, string questionId)
+        {
+            return "deduction." + data.deductionId + "." + questionId + ".answered";
+        }
+
+        public static string CorrectFlag(DeductionData data, string questionId)
+        {
+            return "deduction." + data.deductionId + "." + questionId + ".correct";
+        }
+
+        public static string ChoseFlag(DeductionData data, string questionId, string optionId)
+        {
+            return "deduction." + data.deductionId + "." + questionId + ".chose." + optionId;
+        }
+
+        /// <summary>
+        /// Does the player really hold this evidence? A fact counts when it is
+        /// revealed and either kept in the case file or belongs to the room the
+        /// player stands in; a flag when it is set; a secret once it was told.
+        /// </summary>
+        public static bool IsHeld(GameState state, string evidenceId)
+        {
+            if (state == null || string.IsNullOrWhiteSpace(evidenceId)) return false;
+            if (evidenceId.StartsWith(FlagPrefix, StringComparison.Ordinal))
+                return state.HasFlag(evidenceId.Substring(FlagPrefix.Length));
+            if (evidenceId.StartsWith(SecretPrefix, StringComparison.Ordinal))
+                return state.HasFlag("secret." + evidenceId.Substring(SecretPrefix.Length) + ".told");
+
+            CaseEntry entry;
+            if (!CaseFile.TryFind(evidenceId, out entry) || entry.Fact.isPuzzleAnswer) return false;
+            bool here = string.Equals(entry.Room.roomId, state.GetCurrentScene(), StringComparison.Ordinal);
+            return (entry.Fact.carryAcrossRooms || here) && entry.Fact.IsRevealed(state);
+        }
+
+        public static string TitleOf(DeductionData data, string evidenceId)
+        {
+            if (data != null && data.evidenceLabels != null)
+            {
+                var label = data.evidenceLabels.Find(l => l != null && l.evidenceId == evidenceId);
+                if (label != null && !string.IsNullOrWhiteSpace(label.title)) return label.title;
+            }
+
+            CaseEntry entry;
+            return CaseFile.TryFind(evidenceId, out entry) ? entry.Fact.EvidenceTitle : evidenceId;
+        }
+
+        /// <summary>
+        /// Evidence the player holds that any option on the board accepts, so
+        /// the board offers neither unknown nor already-irrelevant clues; a
+        /// wrong conclusion can still be "supported" by real evidence.
+        /// </summary>
+        public static List<DeductionEvidence> AvailableEvidence(GameState state, DeductionData data)
+        {
+            var result = new List<DeductionEvidence>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            if (data == null) return result;
+            foreach (var question in data.questions)
+            {
+                if (question == null) continue;
+                foreach (var option in question.options)
+                {
+                    if (option == null || option.acceptedEvidence == null) continue;
+                    foreach (string id in option.acceptedEvidence)
+                        if (!string.IsNullOrWhiteSpace(id) && IsHeld(state, id) && seen.Add(id))
+                            result.Add(new DeductionEvidence { Id = id, Title = TitleOf(data, id) });
+                }
+            }
+
+            return result;
+        }
+
+        public static DeductionAnswerResult Answer(GameState state, DeductionData data, string questionId,
+            string optionId, IList<string> evidence)
+        {
+            var question = data != null ? data.FindQuestion(questionId) : null;
+            if (state == null || question == null) return DeductionAnswerResult.UnknownQuestion;
+            var option = question.FindOption(optionId);
+            if (option == null) return DeductionAnswerResult.UnknownOption;
+
+            var distinct = new HashSet<string>(StringComparer.Ordinal);
+            if (evidence != null)
+                foreach (string id in evidence)
+                    if (!string.IsNullOrWhiteSpace(id)) distinct.Add(id);
+            if (distinct.Count < Math.Max(1, question.requiredEvidenceCount))
+                return DeductionAnswerResult.NotEnoughEvidence;
+            foreach (string id in distinct)
+                if (!IsHeld(state, id)) return DeductionAnswerResult.EvidenceNotHeld;
+
+            int supporting = 0;
+            foreach (string id in distinct)
+                if (option.acceptedEvidence != null && option.acceptedEvidence.Contains(id)) supporting++;
+            bool correct = option.correct && supporting >= Math.Max(1, question.requiredEvidenceCount);
+
+            foreach (var other in question.options)
+                if (other != null) state.RemoveFlag(ChoseFlag(data, questionId, other.optionId));
+            state.SetFlag(ChoseFlag(data, questionId, optionId));
+            state.SetFlag(AnsweredFlag(data, questionId));
+            if (correct) state.SetFlag(CorrectFlag(data, questionId));
+            else state.RemoveFlag(CorrectFlag(data, questionId));
+            return DeductionAnswerResult.Accepted;
+        }
+
+        public static bool IsComplete(GameState state, DeductionData data)
+        {
+            if (state == null || data == null || data.questions.Count == 0) return false;
+            foreach (var question in data.questions)
+                if (question != null && !state.HasFlag(AnsweredFlag(data, question.questionId))) return false;
+            return true;
+        }
+
+        public static bool IsCorrect(GameState state, DeductionData data, string questionId)
+        {
+            return state != null && data != null && state.HasFlag(CorrectFlag(data, questionId));
+        }
+
+        public static DeductionOption ChosenOption(GameState state, DeductionData data, DeductionQuestion question)
+        {
+            if (state == null || data == null || question == null) return null;
+            return question.options.Find(o => o != null &&
+                state.HasFlag(ChoseFlag(data, question.questionId, o.optionId)));
+        }
+
+        /// <summary>The ending the current answers lead to, without applying it.</summary>
+        public static DeductionEnding Preview(GameState state, DeductionData data)
+        {
+            if (!IsComplete(state, data)) return null;
+            foreach (var ending in data.endings)
+            {
+                if (ending == null) continue;
+                bool ok = ConditionRule.AllHold(ending.conditions, state);
+                if (ending.requiredCorrect != null)
+                    foreach (string q in ending.requiredCorrect)
+                        ok &= IsCorrect(state, data, q);
+                if (ok) return ending;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Applies the ending the answers lead to. A looping ending counts the
+        /// loop, leaves the player a note in their own handwriting about the
+        /// first wrong answer, and clears the board for another try.
+        /// </summary>
+        public static DeductionEnding Resolve(GameState state, DeductionData data)
+        {
+            var ending = Preview(state, data);
+            if (ending == null) return null;
+            if (ending.actions != null)
+                foreach (var action in ending.actions) action?.Execute(state);
+            if (ending.loopsBack)
+            {
+                state.AddCounter(CounterIds.LoopCount, 1);
+                int loop = state.GetCounter(CounterIds.LoopCount);
+                string note = FirstWrongFeedback(state, data);
+                state.AddJournalEntry("loop." + data.deductionId + "." + loop, "ข้อความในลายมือของผม",
+                    string.IsNullOrWhiteSpace(note) ? "คืนนี้วนกลับมาอีกแล้ว... ลองคิดใหม่อีกครั้ง" : note);
+                Clear(state, data);
+            }
+
+            return ending;
+        }
+
+        public static void Clear(GameState state, DeductionData data)
+        {
+            if (state == null || data == null) return;
+            foreach (var question in data.questions)
+            {
+                if (question == null) continue;
+                state.RemoveFlag(AnsweredFlag(data, question.questionId));
+                state.RemoveFlag(CorrectFlag(data, question.questionId));
+                foreach (var option in question.options)
+                    if (option != null) state.RemoveFlag(ChoseFlag(data, question.questionId, option.optionId));
+            }
+        }
+
+        private static string FirstWrongFeedback(GameState state, DeductionData data)
+        {
+            foreach (var question in data.questions)
+            {
+                if (question == null || IsCorrect(state, data, question.questionId)) continue;
+                var chosen = ChosenOption(state, data, question);
+                if (chosen != null && !string.IsNullOrWhiteSpace(chosen.wrongFeedback)) return chosen.wrongFeedback;
+            }
+
+            return null;
+        }
+    }
+}

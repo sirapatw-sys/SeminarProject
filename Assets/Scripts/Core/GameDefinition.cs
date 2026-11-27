@@ -14,6 +14,15 @@ namespace MysteryGame.Core
         public string initialGoal = "escape_room";
         [Range(0, 100)] public int normalHintRelationship = 45;
         [Range(0, 100)] public int explicitHintRelationship = 70;
+
+        [Header("Five-tier hints")]
+        [Tooltip("Relationship needed for each tier, Nudge..Solution (5 values).")]
+        public int[] hintTierThresholds = { 0, 30, 45, 60, 75 };
+        [Tooltip("Token price of each tier, Nudge..Solution (5 values).")]
+        public int[] hintTierCosts = { 0, 1, 2, 3, 5 };
+        [Tooltip("At or above this relationship every paid tier costs one token less.")]
+        [Range(0, 100)] public int hintDiscountRelationship = 75;
+
         [TextArea(2, 5)] public string[] introLines;
         public List<RoomKnowledgeData> rooms = new List<RoomKnowledgeData>();
         public List<NpcProfileData> npcs = new List<NpcProfileData>();

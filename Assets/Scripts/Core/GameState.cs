@@ -90,6 +90,12 @@ namespace MysteryGame.Core
         // Everything the player has read, in the order first read.
         private readonly List<JournalEntry> journal = new List<JournalEntry>();
 
+        // Whole-number tallies keyed by id (see CounterIds): failed
+        // attempts, hint tiers already bought, hint tokens, loops.
+        private readonly Dictionary<string, int> counters =
+            new Dictionary<string, int>(System.StringComparer.Ordinal);
+        public const int MaxCounterValue = 1000000;
+
         // =====================================================
         // Unity Lifecycle
         // =====================================================
@@ -603,6 +609,37 @@ namespace MysteryGame.Core
             // Keep emotion-triggered events active without inventing room progress.
         }
 
+        // =====================================================
+        // Counters
+        // =====================================================
+
+        public int GetCounter(string counterId)
+        {
+            int value;
+            return !string.IsNullOrWhiteSpace(counterId) &&
+                   counters.TryGetValue(counterId, out value) ? value : 0;
+        }
+
+        /// <summary>Sets a counter, clamped to 0..MaxCounterValue. Zero removes it.</summary>
+        public void SetCounter(string counterId, int value)
+        {
+            if (string.IsNullOrWhiteSpace(counterId))
+            {
+                return;
+            }
+
+            value = Mathf.Clamp(value, 0, MaxCounterValue);
+            if (value == 0) counters.Remove(counterId);
+            else counters[counterId] = value;
+        }
+
+        public void AddCounter(string counterId, int delta)
+        {
+            // long arithmetic so a huge delta cannot wrap around.
+            long next = (long)GetCounter(counterId) + delta;
+            SetCounter(counterId, (int)System.Math.Max(0L, System.Math.Min(MaxCounterValue, next)));
+        }
+
         public void ChangeNpcEmotion(string npcId, string emotionId, float amount)
         {
             SetNpcEmotion(
@@ -856,6 +893,11 @@ namespace MysteryGame.Core
                 });
             }
 
+            foreach (KeyValuePair<string, int> pair in counters)
+            {
+                snapshot.Counters.Add(new CounterSnapshot { Id = pair.Key, Value = pair.Value });
+            }
+
             return snapshot;
         }
 
@@ -964,6 +1006,15 @@ namespace MysteryGame.Core
                 }
             }
 
+            counters.Clear();
+            if (snapshot.Counters != null)   // saves from before counters
+            {
+                foreach (CounterSnapshot entry in snapshot.Counters)
+                {
+                    if (entry != null) SetCounter(entry.Id, entry.Value);
+                }
+            }
+
             worldRevision++;
         }
 
@@ -987,6 +1038,7 @@ namespace MysteryGame.Core
             npcRelationships.Clear();
             conversationLogs.Clear();
             journal.Clear();
+            counters.Clear();
 
             string activeScene = SceneManager.GetActiveScene().name;
             if (!string.IsNullOrEmpty(activeScene))

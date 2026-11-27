@@ -6,7 +6,8 @@
 public static class InputGate
 {
     public static bool BlocksCompanionSimulation => !IsGameplayActive || DialogueManager.IsDialogueOpen ||
-        AiSettingsPanel.IsOpen || KeypadLockUI.IsOpen || JournalUI.IsOpen || ItemPopupUI.HoldsInput;
+        AiSettingsPanel.IsOpen || KeypadLockUI.IsOpen || JournalUI.IsOpen || ItemPopupUI.HoldsInput ||
+        MysteryGame.Story.DeductionBoardUI.IsOpen;
     /// <summary>Room simulation is active; a conversation/settings modal may still hold input.</summary>
     public static bool IsGameplayActive
     {
@@ -24,6 +25,7 @@ public static class InputGate
                    AiSettingsPanel.IsOpen ||
                    KeypadLockUI.IsOpen ||
                    JournalUI.IsOpen ||
+                   MysteryGame.Story.DeductionBoardUI.IsOpen ||
                    ItemPopupUI.HoldsInput ||
                    RoomTransitionManager.IsBusy;
         }

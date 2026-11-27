@@ -14,6 +14,9 @@ namespace MysteryGame.Knowledge
         [TextArea(2, 5)] public string reply;
         [TextArea(2, 5)] public string repeatReply;
         [Range(-15, 10)] public int relationshipDelta;
+
+        [Tooltip("Run once, the first time this evidence is shown (e.g. a flag that unlocks a secret).")]
+        public List<ActionCommand> actions = new List<ActionCommand>();
     }
 
     /// <summary>A fact this NPC only learns once something happens.</summary>
@@ -152,6 +155,21 @@ namespace MysteryGame.Knowledge
     }
 
     /// <summary>
+    /// While an emotion is above a value, the NPC will not go past a tier
+    /// (a terrified Stelle only manages a nudge, however close you are).
+    /// </summary>
+    [Serializable]
+    public class EmotionHintCap
+    {
+        public string emotionId;
+
+        [Range(0f, 100f)]
+        public float above = 70f;
+
+        public HintTier maxTier = HintTier.Nudge;
+    }
+
+    /// <summary>
     /// Who an NPC is, what they know, and what they are never allowed to say.
     /// </summary>
     [CreateAssetMenu(
@@ -231,6 +249,9 @@ namespace MysteryGame.Knowledge
 
         public List<RelationshipTone> tones = new List<RelationshipTone>();
 
+        [Tooltip("Emotion states that cap how far this NPC goes with a requested hint.")]
+        public List<EmotionHintCap> emotionHintCaps = new List<EmotionHintCap>();
+
         [Header("Offline replies (no API key / AI failed)")]
         public List<FallbackReplyRule> fallbackReplies = new List<FallbackReplyRule>();
 
@@ -265,6 +286,14 @@ namespace MysteryGame.Knowledge
             var room = state != null ? KnowledgeLibrary.GetRoom(state.GetCurrentScene()) : null;
             if (room != null && EvidenceSharing.HasBeenShared(
                     state, npcId, room.roomId, factId))
+            {
+                return true;
+            }
+
+            // Evidence carried from another room is keyed by its own room.
+            CaseEntry carried;
+            if (state != null && CaseFile.TryFind(factId, out carried) && carried.Room != room &&
+                EvidenceSharing.HasBeenShared(state, npcId, carried.Room.roomId, factId))
             {
                 return true;
             }

@@ -51,6 +51,9 @@ namespace MysteryGame.Knowledge
             if (room == null || npc == null || room.facts == null) return available;
             foreach (var fact in room.facts)
                 if (CanShare(fact, npc, state)) available.Add(fact);
+            // Then evidence carried from other rooms, after this room's own.
+            foreach (var entry in CaseFile.Revealed(state))
+                if (entry.Room != room && CanShare(entry.Fact, npc, state)) available.Add(entry.Fact);
             return available;
         }
 
@@ -67,10 +70,19 @@ namespace MysteryGame.Knowledge
         {
             result = null;
             if (state == null) return false;
-            var room = KnowledgeLibrary.GetRoom(state.GetCurrentScene());
+            var current = KnowledgeLibrary.GetRoom(state.GetCurrentScene());
             var npc = KnowledgeLibrary.GetNpc(npcId);
-            var fact = room != null ? room.FindFact(factId) : null;
-            if (npc == null || !CanShare(fact, npc, state)) return false;
+            // The fact's own room keys the shared flag, so showing carried
+            // evidence again in a later room is still a repeat, not a reward.
+            RoomKnowledgeData room = current;
+            var fact = current != null ? current.FindFact(factId) : null;
+            CaseEntry carried;
+            if (fact == null && CaseFile.TryFind(factId, out carried) && carried.Fact.carryAcrossRooms)
+            {
+                room = carried.Room;
+                fact = carried.Fact;
+            }
+            if (npc == null || room == null || !CanShare(fact, npc, state)) return false;
 
             bool repeated = HasBeenShared(state, npc.npcId, room.roomId, fact.factId);
             EvidenceReaction reaction = null;
@@ -101,6 +113,8 @@ namespace MysteryGame.Knowledge
                 int delta = reaction != null ? Mathf.Clamp(reaction.relationshipDelta, -15, 10) : 0;
                 if (delta != 0) state.ChangeRelationship(npc.npcId, delta);
                 result.RelationshipDelta = state.GetRelationship(npc.npcId) - before;
+                if (reaction != null && reaction.actions != null)
+                    foreach (var action in reaction.actions) action?.Execute(state);
                 state.AddNpcMemory(npc.npcId, "ผู้เล่นนำหลักฐาน '" + fact.EvidenceTitle + "' มาให้ดู: " + fact.statement);
                 state.AddHistory("Shared evidence " + room.roomId + "/" + fact.factId + " with " + npc.npcId);
                 result.JournalEntryAdded = state.AddJournalEntry(

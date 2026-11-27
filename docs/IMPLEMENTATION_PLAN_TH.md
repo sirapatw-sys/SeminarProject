@@ -414,6 +414,13 @@ PlayMode `FullGameCriticalPathTests`: เดิน Room01→04 ด้วย help
 
 ## 7. เฟส 8 — สีหน้าและท่าทาง
 
+### 7.0 ภาพต้องเปลี่ยนทีหลังได้ง่าย (ผู้ใช้ขอ)
+ภาพที่ AI ทำเป็นภาพชั่วคราว ทีมจะวาดใหม่ทีหลัง จึงต้อง:
+- ตั้งชื่อไฟล์ตายตัว `Assets/Art/Portraits/Emotions/<NpcId>_<emotionId>.png` (เช่น `Alice_happy.png`) ขนาดเท่ากันทุกหน้าต่อ NPC ระบุขนาดไว้ใน `Assets/Art/Portraits/Emotions/README.md`
+- เปลี่ยนภาพ = **เขียนทับ PNG ชื่อเดิม เก็บ `.meta` ไว้** ไม่ต้องแก้ asset/โค้ด (asset อ้างผ่าน GUID ใน `.meta`)
+- โค้ดห้ามสมมติขนาดหรือสัดส่วนภาพ (ใช้ `preserveAspect`) และต้องทำงานเมื่อบางหน้าไม่มีภาพ (ข้ามไปใช้ `neutral` หรือไม่แสดง)
+- ภาพพื้นหลังสร้างจากสคริปต์ใน `tools/art/` รันซ้ำได้ผลเดิม ถ้าทีมวาดเองให้เขียนทับ PNG และเลิกใช้สคริปต์ห้องนั้น (จดไว้ใน `tools/art/README.md`)
+
 ### 7.1 ข้อมูล
 - `NpcProfileData`: ใช้ `emotions` เดิม เพิ่มภาพครบ 6–8 หน้าต่อ NPC id มาตรฐาน: `neutral, happy, sad, angry, surprised, thinking, nervous, embarrassed` (ของสเตลเดิม `shock, flustered, cry, blank` เก็บไว้และ map: shock→surprised, flustered→embarrassed, cry→sad, blank→neutral ผ่านฟิลด์ใหม่ `aliases` ใน `EmotionPortrait`)
 - ใหม่ `List<GestureCue> gestures { string gestureId; GestureKind kind; float strength; }` `GestureKind` = `Nod, ShakeHead, Shrug, CrossArms, Point, StepBack, Hop, LookAway` (enum ใหม่ ต่อท้ายเท่านั้นในอนาคต)

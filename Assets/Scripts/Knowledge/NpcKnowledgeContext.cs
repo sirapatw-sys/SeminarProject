@@ -38,6 +38,8 @@ namespace MysteryGame.Knowledge
 
         public readonly List<RoomFact> KnownFacts = new List<RoomFact>();
         public readonly List<RoomFact> WithheldFacts = new List<RoomFact>();
+        // Known facts that came from an earlier room's case file (also in KnownFacts).
+        public readonly List<RoomFact> CaseFacts = new List<RoomFact>();
         // Deterministic activity state, separate from room clues and hint rights.
         public readonly List<RoomFact> CompanionFacts = new List<RoomFact>();
         public readonly List<string> CompanionTerms = new List<string>();
@@ -65,6 +67,16 @@ namespace MysteryGame.Knowledge
         public PuzzleStep CurrentStep;
         public int CompletedSteps;
         public int TotalSteps;
+
+        // Set only for an explicit tiered hint request (the hint button);
+        // a typed "any hints?" keeps the single-step legacy path.
+        public HintRequest Request;
+        public readonly List<PuzzleStep> OpenSteps = new List<PuzzleStep>();
+        public PuzzleStep HintTarget;
+        public readonly List<string> HintReasons = new List<string>();
+        public HintTier? RequestedTier;
+        public int HintCost;
+        public string HintBlockedReason;
 
         public HintLevel AllowedHintLevel = HintLevel.None;
         public string DeterministicHint = string.Empty;
