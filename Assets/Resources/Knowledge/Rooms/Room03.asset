@@ -68,6 +68,9 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     isPuzzleAnswer: 0
+    canShareAsEvidence: 1
+    evidenceTitle: "ข้อความบนกระจก"
+    carryAcrossRooms: 1
   - factId: "music_box_missing_key"
     statement: "กล่องดนตรีบนโต๊ะเครื่องแป้งขาดที่ไขลาน รูเสียบมีคราบเขม่าดำติดอยู่ เหมือนเขม่าในเตาผิง"
     revealedWhen:

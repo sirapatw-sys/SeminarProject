@@ -406,6 +406,12 @@ PlayMode `HintPurchasePlayTests` (provider จำลองแบบ `AiRequestLi
 - `loopsBack`: โหลด checkpoint แล้ว **ทับ** counter `loop.count`, journal entry ใหม่ และ flag `reward.*` ที่ได้หลัง checkpoint (กันได้ token ซ้ำ) เขียนเทสต์ให้ครบ
 - ทางเลือกที่ง่ายกว่า (ถ้าเวลาไม่พอ): ไม่โหลด checkpoint แค่ล้าง flag `deduction.*` และเล่นบท "นาฬิกาตีสาม" แล้วให้ตอบใหม่ — เลือกทางนี้ได้ถ้าบันทึกไว้ในเอกสาร
 
+### 6.4.1 สิ่งที่ทำจริง (เฟส 7)
+- ใช้ **ทางเลือกที่ง่ายกว่า**: ตอนจบแบบวนไม่โหลด checkpoint แต่นับ `loop.count` เขียนโน้ตลายมือผู้เล่น (wrongFeedback) ลงสมุด ล้างคำตอบบนกระดาน แล้วโหลด Room04 ใหม่ด้วยข้อความ "นาฬิกาตีสาม" ความคืบหน้าในห้องยังอยู่ ภาพรอยขีดไม่เพิ่มตามจำนวนรอบ (ภาพพื้นหลังเป็นภาพนิ่ง)
+- `open_drawer_r4` **ไม่ต้องมี** `watch_manual`: หลักฐานนั้นเป็นของเสริมใน Room02 ถ้าบังคับ ผู้เล่นที่ข้ามไปจะติดใน Room04 โดยย้อนกลับไม่ได้ (`watch_manual` ยังเป็น requiredEvidence ของขั้น ใช้เลือกคำใบ้)
+- หลักฐาน "น้องชายของอลิซ" บนกระดานใช้ `flag:alice_brother_unlocked` แทน `secret:Alice.alice_brother` เพราะ flag "told" ตั้งเฉพาะเมื่อ AI/บทตอบอ้างความลับ แต่ความลับนี้เปิดผ่านรูปถ่ายหรือฉากพิเศษ
+- ตอนจบเล่นผ่าน `EndingPlayer` (ฉากบท + บทส่งท้ายตามความสัมพันธ์ ≥ 60) แล้วใช้ `RoomTransitionManager.PlayEnding` เดิม; ยังไม่มีภาพหน้าลิลี่
+
 ### 6.5 เทสต์
 `Room04StoryTests`: ทุกตอนจบมีทางไปถึง (สร้าง state ตรง), ตอนจบจริงเป็นไปไม่ได้ถ้ายังไม่ปลด `alice_brother`, วน 2 รอบได้ journal 2 รายการ counter = 2, เซฟระหว่างกระดาน → โหลด → คำตอบยังอยู่
 PlayMode `FullGameCriticalPathTests`: เดิน Room01→04 ด้วย helper ไม่ซื้อ token จบ `true_morning` (ใช้ state flag สำหรับส่วนความสัมพันธ์)

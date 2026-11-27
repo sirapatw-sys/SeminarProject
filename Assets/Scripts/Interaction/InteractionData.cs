@@ -73,6 +73,9 @@ public class InteractionData : ScriptableObject
     [Tooltip("Ends the demo instead of loading a scene: fades out on the message.")]
     public bool endsDemo;
 
+    [Tooltip("Opens this truth board on success (Room04's wall clock); its ending plays through EndingPlayer.")]
+    public MysteryGame.Story.DeductionData deductionBoard;
+
     [Header("Feedback")]
     [Tooltip("The haunted room sometimes answers: after a success there is a chance a quiet room noise follows a few seconds later.")]
     public bool scareOnSuccess;

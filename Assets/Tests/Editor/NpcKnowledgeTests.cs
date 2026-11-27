@@ -18,7 +18,7 @@ namespace MysteryGame.Tests
         [Test]
         public void AuthoredRoomsAndNpcsLoadFromResources()
         {
-            foreach (string roomId in new[] { "Room01", "Room02", "Room03" })
+            foreach (string roomId in new[] { "Room01", "Room02", "Room03", "Room04" })
             {
                 Assert.That(KnowledgeLibrary.GetRoom(roomId), Is.Not.Null, roomId);
             }
@@ -32,7 +32,7 @@ namespace MysteryGame.Tests
         [Test]
         public void EveryStepHintReferencesAnAuthoredWording()
         {
-            foreach (string roomId in new[] { "Room01", "Room02", "Room03" })
+            foreach (string roomId in new[] { "Room01", "Room02", "Room03", "Room04" })
             {
                 RoomKnowledgeData room = KnowledgeLibrary.GetRoom(roomId);
                 foreach (PuzzleStep step in room.steps)

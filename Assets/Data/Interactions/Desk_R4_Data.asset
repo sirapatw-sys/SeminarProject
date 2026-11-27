@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36255b07bb73faf4fae200dd065a6dad, type: 3}
+  m_Name: Desk_R4_Data
+  m_EditorClassIdentifier:
+  interactionId: compare_handwriting
+  displayName: "สมุดบันทึกบนโต๊ะ"
+  interactionMessage: "สมุดบันทึกบนโต๊ะเปิดค้างไว้ หน้าล่าสุดเขียนว่า 'ถ้ายังออกไปไม่ได้ อย่าลืมนับคืน'\nคุณเทียบกับข้อความหลังภาพวาด... ตัวอักษรเอียงแบบเดียวกัน ขีดหางแบบเดียวกัน\nนี่คือลายมือของคุณเอง"
+  failureMessage: "สมุดบันทึกบนโต๊ะเปิดค้างไว้ ลายมือดูคุ้นตา แต่ยังไม่มีอะไรให้เทียบ"
+  repeatable: 1
+  alreadyCompletedMessage: ""
+  conditions:
+  - type: 14
+    targetId: painting_arrow
+    amount: 0
+  actions:
+  - type: 0
+    targetId: compared_handwriting
+    amount: 0
+    text: 

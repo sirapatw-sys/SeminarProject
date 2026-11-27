@@ -233,6 +233,13 @@ public class ObjectInteraction : MonoBehaviour, IFocusable
             );
         }
 
+        // A truth board (Room04) opens on success; its ending plays afterwards.
+        if (success && data.deductionBoard != null)
+        {
+            var board = data.deductionBoard;
+            MysteryGame.Story.DeductionBoardUI.Show(board, ending => MysteryGame.Story.EndingPlayer.Play(board, ending));
+        }
+
         // Doors that lead on are data: transitionScene / endsDemo on the
         // InteractionData, applied only when the interaction succeeded.
         if (success && RoomTransitionManager.Instance != null)

@@ -77,5 +77,20 @@ namespace MysteryGame.Story
         [Tooltip("The night starts over: counts a loop, writes the handwritten note, clears the answers.")]
         public bool loopsBack;
         public bool endsGame;
+
+        [Tooltip("Text on the black card after the scene (the game's last words, or the clock striking three).")]
+        [TextArea(2, 5)] public string closingCard;
+
+        [Tooltip("One closing line per companion, chosen by how close the player became.")]
+        public List<DeductionEpilogue> epilogues = new List<DeductionEpilogue>();
+    }
+
+    [Serializable]
+    public class DeductionEpilogue
+    {
+        public string npcId;
+        public int closeAtLeast = 60;
+        [TextArea(1, 3)] public string closeLine;
+        [TextArea(1, 3)] public string distantLine;
     }
 }

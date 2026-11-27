@@ -136,7 +136,7 @@ def build():
     r.place(curtain, win[2] + 6, win[3] + 12, k=2, shadow=False, flip=True)
     three_am = os.environ.get("ROOM01_THREE_AM") == "1"
     r.place(clock_face("two_fifty_nine" if three_am else "three"), 770, 214, name="wall_clock", shadow=False)
-    paint = r.place(painting(), 960, 250, rotate=-4.0, name="painting", shadow=False)
+    paint = r.place(painting(), 960, 250, rotate=0.0 if three_am else -4.0, name="painting", shadow=False)
     board = sprite("C", 95)                                  # pinned notes
     r.place(board, 1150, 200, k=3, name="notes", shadow=False)
     r.place(sprite("C", 14), 1300, 336, name="sideboard")
@@ -179,8 +179,10 @@ def build():
     for fx in (sb[0] + 18, sb[0] + 34):
         r.glow(fx, sb[1] + 20, 90, (1.0, 0.7, 0.35), 0.35)
     r.glow(1580, 150, 120, (0.4, 0.55, 0.8), 0.12)     # cold draught at the door
-    out = os.path.join(SP, "Room01_Study_Dark.png")
-    r.finish(out, ambient=0.46, grade=(0.8, 0.86, 1.0), desat=0.28, moon_strength=0.55,
+    # Room04 is this room at 02:59: never write it over the Room01 image
+    out = os.path.join(SP, "Room04_Study_ThreeAM.png" if three_am else "Room01_Study_Dark.png")
+    r.finish(out, ambient=0.52 if three_am else 0.46, grade=(0.8, 0.86, 1.0), desat=0.28,
+             moon_strength=0.9 if three_am else 0.55,
              moon=(win[0] + 40, win[1] + 30, win[2] - 40, 640, 300))
     print("saved", out)
 
