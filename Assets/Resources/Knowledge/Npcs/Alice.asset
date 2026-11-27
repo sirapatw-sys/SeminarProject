@@ -228,6 +228,36 @@ MonoBehaviour:
       targetId: "saw_door_chain"
       secondaryId: ""
       amount: 0
+  - factId: "ledger_wells"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room02.ledger_wells.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "chest_tally"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room02.chest_tally.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "watch_manual"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room02.watch_manual.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "meaning_of_tomorrow"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room02.meaning_of_tomorrow.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "clockwork_code"
+    when:
+    - type: 0
+      targetId: "inspected_clockwork"
+      secondaryId: ""
+      amount: 0
   forbiddenFactIds: []
   evidenceReactions:
   - factId: painting_arrow

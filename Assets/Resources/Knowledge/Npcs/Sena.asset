@@ -28,11 +28,15 @@ MonoBehaviour:
   secrets:
   - factId: "sena_tally"
     when:
-    - type: 4
-      targetId: "Sena"
+    - type: 0
+      targetId: "sena_passed"
       secondaryId: ""
-      amount: 80
-    statement: "ลึกๆ นางเบื่อหน่ายความเงียบของหอสมุด รอยขีดนับใต้ฝาหีบศิลาคือฝีมือนางเอง — นางนับผู้ที่เคยมาถึงหน้าประตู และแอบหวังทุกครั้งว่าคนต่อไปจะตอบได้"
+      amount: 0
+    - type: 0
+      targetId: "evidence.Sena.Room01.door_tally.shared"
+      secondaryId: ""
+      amount: 0
+    statement: "รอยขีดนับใต้ฝาหีบศิลาคือฝีมือนางเอง — นางนับคนกลุ่มเดิมสี่คนที่มาถึงหน้าประตูนี้ซ้ำ เจ็ดครั้งแล้ว นางจำหน้าพวกเขาได้ทุกครั้ง และแอบหวังทุกครั้งว่าครั้งนี้จะเป็นครั้งสุดท้าย"
     protectedTerms:
     - "รอยขีดนับ"
     - "ข้านับผู้ที่"
@@ -75,6 +79,20 @@ MonoBehaviour:
   - "clock_inscription"
   - "shelf_poem"
   - "clockwork_wall"
+  evidenceReactions:
+  - factId: door_tally
+    when:
+    - type: 0
+      targetId: sena_passed
+      amount: 0
+    reply: "...เจ็ดขีดข้างประตูห้องนั้นฤๅ ข้าเองก็มีรอยเช่นนี้ใต้ฝาหีบ เจ้าคงมิได้มาถึงที่นี่เป็นครั้งแรกดอก"
+    repeatReply: "ข้าเห็นรอยนั้นแล้ว จงถามข้าเถิด หากเจ้ากล้าฟังคำตอบ"
+    relationshipDelta: 0
+  - factId: door_tally
+    when: []
+    reply: "มนุษย์ เจ้าเอารอยขีดเขียนมาอวดข้าเพื่อสิ่งใด จงตอบปริศนาของข้าให้ได้ก่อนเถิด"
+    repeatReply: "ข้าบอกแล้ว ตอบปริศนาของข้าก่อน"
+    relationshipDelta: 0
   givesHints: 0
   refuseHintLine: "คำใบ้ฤๅ? เจ้าสิ้นไร้ปัญญาถึงเพียงนั้นเชียวหรือ ข้ามิใช่พี่เลี้ยงของเจ้าดอก จงใช้ตาที่ติดหัวมานั่นเสาะหาเอาเองเถิด"
   tones:

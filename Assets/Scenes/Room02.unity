@@ -4431,6 +4431,8 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   interactionData: {fileID: 11400000, guid: d1b2c3d4e5f6478a9b0c1d2e3f4a5b90, type: 2}
+  followUpInteraction: {fileID: 11400000, guid: 5702a1c0de0c4a0b9d1e2f3a4b5c6d01, type: 2}
+  followUpWhenFlag: inspected_clockwork
 --- !u!114 &2107482533
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -157,6 +157,16 @@ namespace MysteryGame.Tests
                         Is.EqualTo("answer_riddle"));
 
             state.SetFlag("sena_passed");
+            // Story v2 line B: the clockwork panel, set with the Room01 clock.
+            Assert.That(Build("Alice", "Room02").CurrentStep.stepId,
+                        Is.EqualTo("read_clockwork"));
+
+            state.SetFlag("inspected_clockwork");
+            state.SetFlag("inspected_wall_clock");   // wall_clock_three from Room01
+            Assert.That(Build("Alice", "Room02").CurrentStep.stepId,
+                        Is.EqualTo("set_clockwork"));
+
+            state.SetFlag("clockwork_set");
             Assert.That(Build("Alice", "Room02").CurrentStep.stepId,
                         Is.EqualTo("open_gate"));
         }
