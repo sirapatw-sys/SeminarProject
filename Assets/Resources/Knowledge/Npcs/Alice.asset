@@ -45,11 +45,21 @@ MonoBehaviour:
   situationalNotes:
   - when:
     - type: 0
+      targetId: "ghost_lullaby_played"
+      secondaryId: ""
+      amount: 0
+    - type: 1
+      targetId: "lullaby_finished"
+      secondaryId: ""
+      amount: 0
+    note: "เพลงจากกล่องดนตรีสะดุดหยุดกลางท่อน เทียนกลับเป็นสีฟ้า อลิซขนลุกแต่ทำเป็นนิ่ง และคิดว่าคงมีใครรอฟังท่อนที่เหลือ"
+  - when:
+    - type: 0
       targetId: "room03_entered"
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "ตอนนี้อยู่ใน Room03 ห้องรับแขกร้างที่มีผี ห้องแรกเป็นแค่ห้องทำงานธรรมดา ห้องที่สองเป็นหอสมุดเก่า แต่ห้องนี้ต่างออกไป — หนาวผิดธรรมชาติ เทียนเป็นสีฟ้า และมีบางอย่างที่ไม่ใช่คนอยู่ด้วย อลิซขนลุกและกลัวจริงๆ แต่ปากแข็งไม่ยอมรับ พูดเสียงเบาลงและยืนใกล้ผู้เล่นกว่าปกติ"
@@ -59,7 +69,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "ผีในห้องนี้สงบลงแล้วตั้งแต่กล่องดนตรีเริ่มเล่นเพลงกล่อมเด็ก (เพลงยังเล่นอยู่แผ่วๆ ตลอด ห้ามพูดว่าเพลงหยุด จบ หรือห้องเงียบลงแล้ว) อลิซโล่งใจแต่ทำเป็นไม่สนใจ"
@@ -189,7 +199,7 @@ MonoBehaviour:
   - factId: "ghost_calmed"
     when:
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
   - factId: "door_chain_plaque"
@@ -411,7 +421,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     replies:
@@ -431,7 +441,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     replies:

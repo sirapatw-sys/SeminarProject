@@ -30,6 +30,12 @@ namespace MysteryGame.Knowledge
             return Uri.EscapeDataString(id ?? string.Empty).Replace(".", "%2E");
         }
 
+        /// <summary>Set once a reaction's actions have run (one flag per reaction, by list position).</summary>
+        public static string ReactionFlag(string npcId, string roomId, string factId, int reactionIndex)
+        {
+            return "evidence." + Encode(npcId) + "." + Encode(roomId) + "." + Encode(factId) + ".reaction" + reactionIndex;
+        }
+
         public static string AnySharedFlag(string npcId, string roomId)
         {
             return "evidence." + Encode(npcId) + "." + Encode(roomId) + ".shared_any";
@@ -86,14 +92,25 @@ namespace MysteryGame.Knowledge
 
             bool repeated = HasBeenShared(state, npc.npcId, room.roomId, fact.factId);
             EvidenceReaction reaction = null;
+            int reactionIndex = -1;
             if (npc.evidenceReactions != null)
-                foreach (var candidate in npc.evidenceReactions)
+                for (int i = 0; i < npc.evidenceReactions.Count; i++)
+                {
+                    var candidate = npc.evidenceReactions[i];
                     if (candidate != null && candidate.factId == fact.factId &&
                         ConditionRule.AllHold(candidate.when, state))
-                    { reaction = candidate; break; }
+                    { reaction = candidate; reactionIndex = i; break; }
+                }
+
+            // A reaction's actions run once, the first time that reaction
+            // matches: showing the same clue again after the NPC's state has
+            // changed (calmer, closer) can still unlock what it gates.
+            string reactionFlag = reaction != null ? ReactionFlag(npc.npcId, room.roomId, fact.factId, reactionIndex) : null;
+            bool freshActions = reaction != null && reaction.actions != null && reaction.actions.Count > 0 &&
+                !state.HasFlag(reactionFlag);
 
             string interpretation = reaction != null
-                ? (repeated ? reaction.repeatReply : reaction.reply) : null;
+                ? (repeated && !freshActions ? reaction.repeatReply : reaction.reply) : null;
             if (string.IsNullOrWhiteSpace(interpretation))
                 interpretation = repeated
                     ? "หลักฐานนี้ฉันดูแล้ว เรายังกลับมาทบทวนด้วยกันได้"
@@ -113,13 +130,16 @@ namespace MysteryGame.Knowledge
                 int delta = reaction != null ? Mathf.Clamp(reaction.relationshipDelta, -15, 10) : 0;
                 if (delta != 0) state.ChangeRelationship(npc.npcId, delta);
                 result.RelationshipDelta = state.GetRelationship(npc.npcId) - before;
-                if (reaction != null && reaction.actions != null)
-                    foreach (var action in reaction.actions) action?.Execute(state);
                 state.AddNpcMemory(npc.npcId, "ผู้เล่นนำหลักฐาน '" + fact.EvidenceTitle + "' มาให้ดู: " + fact.statement);
                 state.AddHistory("Shared evidence " + room.roomId + "/" + fact.factId + " with " + npc.npcId);
                 result.JournalEntryAdded = state.AddJournalEntry(
                     SharedFlag(npc.npcId, room.roomId, fact.factId),
                     "คุยเรื่อง " + fact.EvidenceTitle + " กับ " + npc.displayName, result.Reply);
+            }
+            if (freshActions)
+            {
+                state.SetFlag(reactionFlag);
+                foreach (var action in reaction.actions) action?.Execute(state);
             }
             if (recordConversation)
             {

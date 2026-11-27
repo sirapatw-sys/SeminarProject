@@ -17,6 +17,9 @@ public class ObjectInteraction : MonoBehaviour, IFocusable
     private InteractionData followUpInteraction;
     [Tooltip("Optional alternate interaction after a verified world flag, including repeatable base props.")]
     [SerializeField] private string followUpWhenFlag;
+    [Tooltip("Optional third stage, offered once a non-repeatable followUpInteraction is done " +
+             "(the music box: look, wind, then finish the song).")]
+    [SerializeField] private InteractionData finalInteraction;
 
     private Collider2D area;
     private InteractionData preparing;
@@ -106,6 +109,12 @@ public class ObjectInteraction : MonoBehaviour, IFocusable
                  (string.IsNullOrWhiteSpace(followUpWhenFlag) && !interactionData.repeatable &&
                   state.HasFlag("interaction." + interactionData.interactionId + ".completed"))))
             {
+                if (finalInteraction != null && !followUpInteraction.repeatable &&
+                    state.HasFlag("interaction." + followUpInteraction.interactionId + ".completed"))
+                {
+                    return finalInteraction;
+                }
+
                 return followUpInteraction;
             }
 

@@ -295,9 +295,21 @@ namespace MysteryGame.Tests
             Assert.That(Build("Rina", "Room03").CurrentStep.stepId,
                         Is.EqualTo("wind_music_box"));
 
-            state.RemoveItem("winding_key");
+            // Story v2: the first wind stalls mid-song and keeps the key.
             state.SetFlag("ghost_lullaby_played");
-            state.SetFlag("room03_door_unlocked"); // MusicBoxWind_R3_Data sets both flags.
+            Assert.That(Build("Rina", "Room03").CurrentStep.stepId,
+                        Is.EqualTo("open_toy_chest"));
+
+            state.SetFlag("opened_toy_chest");
+            Assert.That(Build("Rina", "Room03").CurrentStep.stepId,
+                        Is.EqualTo("ask_stelle_verse"));
+
+            state.SetFlag("stelle_sang_verse");
+            Assert.That(Build("Rina", "Room03").CurrentStep.stepId,
+                        Is.EqualTo("finish_lullaby"));
+
+            state.SetFlag("lullaby_finished");
+            state.SetFlag("room03_door_unlocked"); // MusicBoxFinish_R3_Data sets both flags.
             Assert.That(Build("Rina", "Room03").CurrentStep.stepId,
                         Is.EqualTo("open_exit"));
 
@@ -313,6 +325,7 @@ namespace MysteryGame.Tests
             // the music had stopped and the room was quiet.
             State.SetFlag("room03_entered");
             State.SetFlag("ghost_lullaby_played");
+            State.SetFlag("lullaby_finished");   // story v2: calm once the song plays to the end
             foreach (string npcId in new[] { "Alice", "Rina", "Stelle" })
             {
                 string notes = string.Join(" ", Build(npcId, "Room03").ActiveNotes);

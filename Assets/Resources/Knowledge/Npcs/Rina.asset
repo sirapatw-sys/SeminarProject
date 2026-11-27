@@ -56,8 +56,18 @@ MonoBehaviour:
     - "last name"
   situationalNotes:
   - when:
-    - type: 1
+    - type: 0
       targetId: "ghost_lullaby_played"
+      secondaryId: ""
+      amount: 0
+    - type: 1
+      targetId: "lullaby_finished"
+      secondaryId: ""
+      amount: 0
+    note: "เพลงจากกล่องดนตรีสะดุดหยุดกลางท่อน เทียนกลับเป็นสีฟ้า รินะคิดว่าเพลงยังไม่ครบ และสงสัยว่าใครในห้องจำท่อนที่เหลือได้"
+  - when:
+    - type: 1
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "อยู่ในห้องรับแขกร้างที่มีผี: หนาวผิดธรรมชาติ เทียนเป็นสีฟ้า เก้าอี้โยกเอง มีรอยเท้าเปียกของเด็ก รินะรู้ว่าห้องนี้น่ากลัว แต่รับมือด้วยการคิดอย่างมีเหตุผล"
@@ -67,7 +77,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "ข้อความบนกระจกปรากฏแล้ว สเตลกลัวหนักขึ้น รินะนิ่งกว่าเดิมและคอยยืนบังสเตลไว้"
@@ -97,7 +107,7 @@ MonoBehaviour:
     note: "ผู้เล่นเข้าข้างสเตลตอนทะเลาะ รินะไม่โกรธจริงจัง แต่ประชดเบาๆ ได้"
   - when:
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "ผีสงบแล้วหลังกล่องดนตรีเริ่มเล่นเพลงกล่อมเด็ก (เพลงยังเล่นอยู่แผ่วๆ ตลอด ห้ามพูดว่าเพลงหยุด จบ หรือห้องเงียบลงแล้ว) ประตูเปิดได้ รินะผ่อนคลายขึ้นจนเผลอยิ้มบ้าง"
@@ -153,7 +163,7 @@ MonoBehaviour:
   - factId: "ghost_calmed"
     when:
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
   forbiddenFactIds: []
@@ -221,7 +231,7 @@ MonoBehaviour:
     - "วิญญาณ"
     when:
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     replies:
@@ -283,7 +293,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     replies:
@@ -295,7 +305,7 @@ MonoBehaviour:
     keywords: []
     when:
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     replies:
