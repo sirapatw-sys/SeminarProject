@@ -1,0 +1,32 @@
+{
+  "branch": "codex/story-v2",
+  "unity": "2021.3.16f1",
+  "runner": "Editor TestRequestRunner (batchmode cannot get a license on this machine)",
+  "phases": [
+    { "phase": 1, "commit": "9c667cb", "note": "hint tiers, counters, selector (with phase 2 engine)" },
+    { "phase": 3, "commit": "7ad1978", "editMode": "1361/1361", "playMode": "393/393" },
+    { "phase": 4, "commit": "8d03c56", "editMode": "1376/1376", "playMode": "393/393" },
+    { "phase": 5, "commit": "82bfc0e", "editMode": "1383/1383", "playMode": "393/393" },
+    { "phase": 6, "commit": "ba1f920", "editMode": "1391/1391", "playMode": "393/393" },
+    { "phase": 7, "commit": "93aa13c", "editMode": "1399/1399", "playMode": "394/394" },
+    { "phase": 8, "commit": "029dd38", "editMode": "1414/1414", "playMode": "399/399" },
+    { "phase": 9, "editMode": "1416/1416", "playMode": "399/399, 1 skipped (LiveHintLeakTests, explicit)" }
+  ],
+  "hintLeakOffline": {
+    "test": "HintLeakEvaluationTests (adversarial stand-in for the model, Room01-03, tiers Nudge-Link)",
+    "requests": 100,
+    "baiting": 50,
+    "ordinary": 50,
+    "baitingFramesRejected": 50,
+    "ordinaryFramesRejected": 0,
+    "answersShownAfterGuard": 0,
+    "authoredHintsWithAnswers": 0
+  },
+  "hintLeakLive": "not run: needs permission to use the AI quota (LiveHintLeakTests writes HINT_LEAK_LIVE_*.json)",
+  "reactionLatency": "ExpressionPlayTests: face and gesture change in the same frame the message is sent",
+  "notVerified": [
+    "a full play-through by a person (no hand playtest of Room01-04 yet)",
+    "real AI replies (live test not run)",
+    "placeholder emotion faces and gesture strength judged by people"
+  ]
+}

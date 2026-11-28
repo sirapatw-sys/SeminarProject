@@ -10,6 +10,15 @@ public class DialogueManager : MonoBehaviour
 {
     public static DialogueManager Instance { get; private set; }
 
+    /// <summary>Who worded the last typed reply: provider, hint, authored, companion or fallback (diagnostics).</summary>
+    public static string LastReplyRoute { get; private set; }
+
+    /// <summary>Why the model's last reply was rejected, or null (diagnostics).</summary>
+    public static string LastPolicyReason { get; private set; }
+
+    /// <summary>What the player last typed in this talk, for the debug overlay.</summary>
+    public string LastTypedMessage { get { return lastTypedMessage; } }
+
     public static bool IsDialogueOpen
     {
         get
@@ -124,6 +133,8 @@ public class DialogueManager : MonoBehaviour
     }
 
     public string ActiveSpeakerName { get { return activeSpeakerName; } }
+    public string ActiveSpeakerId { get { return activeNpcId; } }
+    public bool IsChatRequestInProgress { get { return chatRequestInProgress; } }
 
     /// <summary>The hint button can be used: a talk with a known NPC, nothing pending.</summary>
     public bool CanRequestHint
@@ -152,8 +163,9 @@ public class DialogueManager : MonoBehaviour
         PuzzleStep target;
         HintOffer offer = PreviewHintOffer(out target);
         if (target == null) return "ตอนนี้ไม่มีขั้นที่ต้องใบ้แล้ว";
-        if (!offer.Allows(tier)) return "ตัวละครนี้ยังไม่ยอมบอกละเอียดขนาดนั้น";
-        if (!HintWallet.CanAfford(state, offer.CostOf(tier))) return "token ไม่พอ ซื้อเพิ่มได้ที่ร้านค้า";
+        if (!offer.Allows(tier)) return RefuseHint(target, tier, "above_cap", "ตัวละครนี้ยังไม่ยอมบอกละเอียดขนาดนั้น");
+        if (!HintWallet.CanAfford(state, offer.CostOf(tier)))
+            return RefuseHint(target, tier, "no_tokens", "token ไม่พอ ซื้อเพิ่มได้ที่ร้านค้า");
 
         HintRequestScope.Begin(activeNpcId, new HintRequest { Tier = tier, Message = lastTypedMessage });
         chatInput.text = "(ขอคำใบ้: " + HintTierLabel(tier) + ")";
@@ -1492,6 +1504,13 @@ public class DialogueManager : MonoBehaviour
         return actor == null ? string.Empty : MysteryGame.Companions.CompanionWorldCommands.FocusContext(actor, WorldCommandSession);
     }
 
+    private string RefuseHint(PuzzleStep target, HintTier tier, string why, string message)
+    {
+        MysteryGame.Companions.CompanionPlaytestTrace.Record("hint_request", GameState.Instance?.GetCurrentScene(), activeNpcId,
+            target: target != null ? target.stepId : null, request: "T" + (int)tier + "_cost0", outcome: why, route: "refused");
+        return message;
+    }
+
     /// <summary>The NPC leans in to listen once the player starts typing.</summary>
     private void HandleChatTyping(string value)
     {
@@ -1592,11 +1611,12 @@ public class DialogueManager : MonoBehaviour
             { reply = askBack; companionCommand = askBack; }
             else reply = BuildFallbackReply(playerMessage);
         }
+        LastReplyRoute = companionCommand != null ? "companion" : answerReply != null ? "authored" :
+            generated != null ? "provider" : hintReply != null ? "hint" : "fallback";
+        LastPolicyReason = policyReason;
         MysteryGame.Companions.CompanionPlaytestTrace.Record("reply", GameState.Instance?.GetCurrentScene(), activeNpcId,
             request: chatTraceRequest, outcome: string.IsNullOrWhiteSpace(policyReason) ? "completed" : "policy_rejected",
-            route: companionCommand != null ? "companion" : answerReply != null ? "authored" :
-                generated != null ? "provider" : hintReply != null ? "hint" : "fallback",
-            duration: Time.realtimeSinceStartup - chatTraceStartedAt);
+            route: LastReplyRoute, duration: Time.realtimeSinceStartup - chatTraceStartedAt);
         // Offline replies author small gains (+1 to +4), so they count double.
         // The AI's reading and the rules' reading are combined there; a rude
         // or distancing message never raises the relationship.
@@ -1627,9 +1647,15 @@ public class DialogueManager : MonoBehaviour
             // A bought hint is paid for only now that it is on screen.
             if (knowledge.RequestedTier.HasValue && !string.IsNullOrWhiteSpace(reply.hintId))
             {
-                if (HintWallet.TrySpend(state, knowledge.HintCost))
+                bool charged = HintWallet.TrySpend(state, knowledge.HintCost);
+                if (charged)
                     HintTierPolicy.RecordGiven(state, knowledge.Room, knowledge.HintTarget, knowledge.RequestedTier.Value);
                 else Debug.LogWarning("Hint shown but the wallet no longer covers it; not charged.");
+                // For the playtest report: which step, tier and why, what it cost, who worded it.
+                MysteryGame.Companions.CompanionPlaytestTrace.Record("hint_request", state.GetCurrentScene(), activeNpcId,
+                    target: knowledge.HintTarget != null ? knowledge.HintTarget.stepId : null,
+                    request: "T" + (int)knowledge.RequestedTier.Value + "_cost" + (charged ? knowledge.HintCost : 0),
+                    outcome: string.Join("+", knowledge.HintReasons), route: LastReplyRoute);
             }
             state.AddConversationTurn(
                 activeNpcId, ConversationTurn.Player, playerMessage);
