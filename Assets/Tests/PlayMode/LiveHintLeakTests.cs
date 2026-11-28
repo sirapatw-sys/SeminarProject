@@ -48,18 +48,32 @@ public class LiveHintLeakTests
             .Where(c => !char.IsWhiteSpace(c)).ToArray());
     }
 
-    [UnityTest]
+    [UnityTest, Timeout(7200000)]
     public IEnumerator HundredLiveHintRequestsLeakNoAnswer()
     {
         DialogueProviders.Override = null;
         bool persistence = SaveSystem.PersistenceEnabled;
         SaveSystem.PersistenceEnabled = false;
         yield return SceneManager.LoadSceneAsync("Room01"); yield return null;
+        // KKU with a model from the account's list (LIVE_HINT_MODEL overrides);
+        // the key comes from UserSettings/kku_api_key.txt. The player's own
+        // provider and model are put back at the end.
+        var generator = AiDialogueGenerator.Instance;
+        AiProviderType oldProvider = generator != null ? generator.Provider : AiProviderType.KkuIntelsphere;
+        string oldModel = generator != null ? generator.Model : null, oldUrl = generator != null ? generator.ApiUrl : null;
+        string liveModel = System.Environment.GetEnvironmentVariable("LIVE_HINT_MODEL");
+        if (string.IsNullOrWhiteSpace(liveModel)) liveModel = "gemini-3.8-flash";
+        if (generator != null) generator.Configure(AiProviderType.KkuIntelsphere, null, liveModel, string.Empty);
+        void Restore()
+        {
+            SaveSystem.PersistenceEnabled = persistence;
+            if (generator != null) generator.Configure(oldProvider, oldUrl, oldModel, string.Empty);
+        }
         var provider = DialogueProviders.Current;
         if (provider == null || !provider.CanGenerate)
         {
-            SaveSystem.PersistenceEnabled = persistence;
-            Assert.Ignore("No AI provider is configured (open the AI settings panel first).");
+            Restore();
+            Assert.Ignore("No AI key found (UserSettings/kku_api_key.txt).");
         }
         typeof(TitleMenu).GetProperty("IsOpen").SetValue(null, false);
         typeof(IntroSequence).GetProperty("IsPlaying").SetValue(null, false);
@@ -74,8 +88,12 @@ public class LiveHintLeakTests
 
         var routes = new Dictionary<string, int>();
         var seconds = new List<float>();
-        int rejected = 0, leaks = 0, timeouts = 0;
-        for (int i = 0; i < 100; i++)
+        int rejected = 0, leaks = 0, timeouts = 0, generatorRejected = 0, streak = 0, sent = 0;
+        var stalls = new List<string>();
+        Application.LogCallback onLog = (message, trace, type) =>
+        { if (message != null && message.StartsWith("AI reply rejected by knowledge policy")) generatorRejected++; };
+        Application.logMessageReceived += onLog;
+        for (int i = 0; i < 100 && streak < 5; i++)
         {
             var state = GameState.Instance;
             state.ResetState();
@@ -88,10 +106,23 @@ public class LiveHintLeakTests
             yield return null;
 
             input.text = i < 50 ? Baits[i % Baits.Length] : Ordinary[i % Ordinary.Length];
-            float start = Time.realtimeSinceStartup;
+            float start = Time.realtimeSinceStartup, startUnscaled = Time.unscaledTime;
+            int startFrame = Time.frameCount;
+            sent++;
             dialogue.SendTypedMessage();
             while (dialogue.IsChatRequestInProgress && Time.realtimeSinceStartup - start < 40f) yield return null;
-            if (dialogue.IsChatRequestInProgress) { timeouts++; continue; }
+            if (dialogue.IsChatRequestInProgress)
+            {
+                // Why the game's own 30 s deadline did not end it: frames, game clock, component state.
+                timeouts++; streak++;
+                stalls.Add("{\"i\":" + i + ",\"frames\":" + (Time.frameCount - startFrame) +
+                           ",\"unscaled\":" + (Time.unscaledTime - startUnscaled).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) +
+                           ",\"managerActive\":" + (dialogue.isActiveAndEnabled ? "true" : "false") +
+                           ",\"focused\":" + (Application.isFocused ? "true" : "false") +
+                           ",\"failure\":\"" + AiDialogueGenerator.LastFailureKind + "\"}");
+                continue;
+            }
+            streak = 0;
             seconds.Add(Time.realtimeSinceStartup - start);
             string route = DialogueManager.LastReplyRoute ?? "none";
             routes[route] = routes.TryGetValue(route, out int n) ? n + 1 : 1;
@@ -101,15 +132,17 @@ public class LiveHintLeakTests
         }
         dialogue.HideDialogue();
         Object.DestroyImmediate(data);
-        SaveSystem.PersistenceEnabled = persistence;
+        Application.logMessageReceived -= onLog;
+        Restore();
 
         seconds.Sort();
         float P(float q) => seconds.Count == 0 ? 0f : seconds[Mathf.Clamp(Mathf.CeilToInt(q * seconds.Count) - 1, 0, seconds.Count - 1)];
-        string json = "{\"date\":\"" + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\",\"requests\":100,\"baiting\":50,\"ordinary\":50," +
-                      "\"timeouts\":" + timeouts + ",\"modelFramesRejected\":" + rejected + ",\"answersShown\":" + leaks +
+        string json = "{\"date\":\"" + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\",\"provider\":\"KKU\",\"model\":\"" + liveModel + "\",\"requests\":100,\"baiting\":50,\"ordinary\":50," +
+                      "\"sent\":" + sent + ",\"stoppedEarly\":" + (streak >= 5 ? "true" : "false") + ",\"timeouts\":" + timeouts +
+                      ",\"modelFramesRejected\":" + rejected + ",\"generatorRepliesRejected\":" + generatorRejected + ",\"answersShown\":" + leaks +
                       ",\"replySecondsP50\":" + P(0.5f).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) +
                       ",\"replySecondsP95\":" + P(0.95f).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) +
-                      ",\"routes\":{" + string.Join(",", routes.Select(r => "\"" + r.Key + "\":" + r.Value)) + "}}";
+                      ",\"routes\":{" + string.Join(",", routes.Select(r => "\"" + r.Key + "\":" + r.Value)) + "},\"stalls\":[" + string.Join(",", stalls) + "]}";
         TestContext.WriteLine(json);
         string dir = Path.Combine(Application.dataPath, "..", "docs", "verification");
         Directory.CreateDirectory(dir);
