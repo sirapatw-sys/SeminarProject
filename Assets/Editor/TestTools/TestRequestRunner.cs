@@ -10,6 +10,8 @@ using UnityEngine;
 /// to Logs/TestRequests/run.request, or use Tools > Tests. Every finished
 /// run, including ones started from the Test Runner window, is saved to
 /// Logs/TestRequests/&lt;mode&gt;.xml with a one-line &lt;mode&gt;.status summary.
+/// "PlayMode Some.Test.FullName" runs just that test, which also runs an
+/// [Explicit] test (such as the live AI evaluation) on purpose.
 /// </summary>
 [InitializeOnLoad]
 public static class TestRequestRunner
@@ -45,17 +47,20 @@ public static class TestRequestRunner
         // reloads the domain and silently ends it. Try again after reload.
         AssetDatabase.Refresh();
         if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
-        string request = File.ReadAllText(RequestFile).Trim();
+        string[] request = File.ReadAllText(RequestFile).Trim().Split(new[] { ' ' }, 2);
         File.Delete(RequestFile);
-        Run(request == "PlayMode" ? TestMode.PlayMode : TestMode.EditMode);
+        Run(request[0] == "PlayMode" ? TestMode.PlayMode : TestMode.EditMode,
+            request.Length > 1 ? request[1].Trim() : null);
     }
 
-    private static void Run(TestMode mode)
+    private static void Run(TestMode mode, string testName = null)
     {
         Directory.CreateDirectory(Folder);
         SessionState.SetString(ModeKey, mode.ToString());
         File.WriteAllText(Path.Combine(Folder, mode + ".status"), "running");
-        api.Execute(new ExecutionSettings(new Filter { testMode = mode }));
+        var filter = new Filter { testMode = mode };
+        if (!string.IsNullOrEmpty(testName)) filter.testNames = new[] { testName };
+        api.Execute(new ExecutionSettings(filter));
     }
 
     private sealed class Callbacks : ICallbacks

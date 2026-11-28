@@ -51,11 +51,16 @@ public class LiveHintLeakTests
     [UnityTest]
     public IEnumerator HundredLiveHintRequestsLeakNoAnswer()
     {
-        if (DialogueProviders.Override != null || !DialogueProviders.Current.CanGenerate)
-            Assert.Ignore("No AI provider is configured (open the AI settings panel first).");
+        DialogueProviders.Override = null;
         bool persistence = SaveSystem.PersistenceEnabled;
         SaveSystem.PersistenceEnabled = false;
         yield return SceneManager.LoadSceneAsync("Room01"); yield return null;
+        var provider = DialogueProviders.Current;
+        if (provider == null || !provider.CanGenerate)
+        {
+            SaveSystem.PersistenceEnabled = persistence;
+            Assert.Ignore("No AI provider is configured (open the AI settings panel first).");
+        }
         typeof(TitleMenu).GetProperty("IsOpen").SetValue(null, false);
         typeof(IntroSequence).GetProperty("IsPlaying").SetValue(null, false);
         RoomTransitionManager.CloseRoomOverlays();
