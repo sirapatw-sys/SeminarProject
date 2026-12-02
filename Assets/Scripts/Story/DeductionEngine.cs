@@ -49,7 +49,8 @@ namespace MysteryGame.Story
         /// <summary>
         /// Does the player really hold this evidence? A fact counts when it is
         /// revealed and either kept in the case file or belongs to the room the
-        /// player stands in; a flag when it is set; a secret once it was told.
+        /// player stands in; a flag when it is set; a secret once it was told
+        /// or its unlock conditions hold.
         /// </summary>
         public static bool IsHeld(GameState state, string evidenceId)
         {
@@ -57,12 +58,30 @@ namespace MysteryGame.Story
             if (evidenceId.StartsWith(FlagPrefix, StringComparison.Ordinal))
                 return state.HasFlag(evidenceId.Substring(FlagPrefix.Length));
             if (evidenceId.StartsWith(SecretPrefix, StringComparison.Ordinal))
-                return state.HasFlag("secret." + evidenceId.Substring(SecretPrefix.Length) + ".told");
+                return state.HasFlag("secret." + evidenceId.Substring(SecretPrefix.Length) + ".told") ||
+                       SecretUnlocked(state, evidenceId.Substring(SecretPrefix.Length));
 
             CaseEntry entry;
             if (!CaseFile.TryFind(evidenceId, out entry) || entry.Fact.isPuzzleAnswer) return false;
             bool here = string.Equals(entry.Room.roomId, state.GetCurrentScene(), StringComparison.Ordinal);
             return (entry.Fact.carryAcrossRooms || here) && entry.Fact.IsRevealed(state);
+        }
+
+        /// <summary>
+        /// "Npc.secretId" whose unlock conditions hold. Offline replies never
+        /// cite secrets, so without this a secret would count only after the
+        /// AI happened to tell it; earning it is what the board asks for.
+        /// </summary>
+        private static bool SecretUnlocked(GameState state, string npcAndSecret)
+        {
+            int dot = npcAndSecret.IndexOf('.');
+            if (dot <= 0 || dot == npcAndSecret.Length - 1) return false;
+            NpcProfileData npc = KnowledgeLibrary.GetNpc(npcAndSecret.Substring(0, dot));
+            string secretId = npcAndSecret.Substring(dot + 1);
+            if (npc == null || npc.secrets == null) return false;
+            foreach (PersonalFact secret in npc.secrets)
+                if (secret != null && secret.factId == secretId) return secret.IsGranted(state);
+            return false;
         }
 
         public static string TitleOf(DeductionData data, string evidenceId)

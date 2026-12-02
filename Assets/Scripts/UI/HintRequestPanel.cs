@@ -49,6 +49,14 @@ public class HintRequestPanel : MonoBehaviour
         ui.status = string.Empty;
         ui.refreshAt = 0f;
         IsOpen = true;
+        // An NPC that gives no hints (Sena) leaves nothing to click, so count
+        // the refusal here for the playtest report.
+        PuzzleStep target;
+        HintOffer offer = dialogue.PreviewHintOffer(out target);
+        if (!offer.MaxTier.HasValue && offer.BlockedReason == "refuses")
+            MysteryGame.Companions.CompanionPlaytestTrace.Record("hint_request", GameState.Instance?.GetCurrentScene(),
+                dialogue.ActiveSpeakerId, target: target != null ? target.stepId : null, request: "T0_cost0",
+                outcome: "refuses", route: "refused");
     }
 
     public static void Close()
@@ -114,7 +122,8 @@ public class HintRequestPanel : MonoBehaviour
                 bool allowed = offer.Allows((HintTier)tier);
                 int cost = offer.CostOf((HintTier)tier);
                 string price = cost == 0 ? "ฟรี" : cost + " token";
-                string label = TierNames[tier] + "  ·  " + (allowed ? price : "ยังไม่สนิทพอ") + "\n" + TierHelp[tier];
+                string locked = offer.CappedByEmotion ? "ตอนนี้ยังไม่สบายใจพอจะบอก" : "ยังไม่สนิทพอ";
+                string label = TierNames[tier] + "  ·  " + (allowed ? price : locked) + "\n" + TierHelp[tier];
                 GUI.enabled = allowed;
                 if (ModalGui.Button(new Rect(box.x + 24f, y, w - 48f, 60f), label, allowed ? rowStyle : lockedStyle) && allowed)
                 {

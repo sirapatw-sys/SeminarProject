@@ -131,9 +131,11 @@ namespace MysteryGame.Tests
             State.SetNpcEmotion("Stelle", "fear", 80f);
             var offer = HintTierPolicy.OfferFor("Stelle", "Room03", State, "ทำไงต่อ", out _);
             Assert.That(offer.MaxTier, Is.EqualTo(HintTier.Nudge));
+            Assert.That(offer.CappedByEmotion, Is.True, "fear, not closeness, locks the higher tiers");
             State.SetNpcEmotion("Stelle", "fear", 40f);
             offer = HintTierPolicy.OfferFor("Stelle", "Room03", State, "ทำไงต่อ", out _);
             Assert.That(offer.MaxTier, Is.GreaterThan(HintTier.Nudge));
+            Assert.That(offer.CappedByEmotion, Is.False);
         }
 
         [Test]

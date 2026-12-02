@@ -203,5 +203,20 @@ namespace MysteryGame.Tests
             Assert.That(DeductionEngine.Resolve(State, board).endingId, Is.EqualTo("true_morning"));
             Assert.That(HintWallet.Balance(State), Is.GreaterThanOrEqualTo(startTokens), "no token was needed");
         }
+
+        [Test]
+        public void AnUnlockedSecretIsBoardEvidenceWithoutTheAi()
+        {
+            // Offline replies never cite secrets, so "told" alone would keep
+            // Sena's tally off the board for players without an AI key.
+            State.SetCurrentScene("Room04");
+            Assert.That(DeductionEngine.IsHeld(State, "secret:Sena.sena_tally"), Is.False, "not earned yet");
+            State.SetFlag("sena_passed");
+            State.SetFlag("evidence.Sena.Room01.door_tally.shared");
+            Assert.That(DeductionEngine.IsHeld(State, "secret:Sena.sena_tally"), Is.True, "earned by showing the tally");
+            Assert.That(DeductionEngine.AvailableEvidence(State, board).Any(e => e.Id == "secret:Sena.sena_tally"), Is.True);
+            Assert.That(DeductionEngine.IsHeld(State, "secret:Sena.no_such_secret"), Is.False);
+            Assert.That(DeductionEngine.IsHeld(State, "secret:Nobody"), Is.False);
+        }
     }
 }

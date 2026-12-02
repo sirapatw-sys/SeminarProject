@@ -17,6 +17,9 @@ namespace MysteryGame.Knowledge
         /// <summary>"refuses", "no_step", or null when hints are available.</summary>
         public string BlockedReason;
 
+        /// <summary>The NPC's emotion (e.g. Stelle's fear), not closeness, set MaxTier.</summary>
+        public bool CappedByEmotion;
+
         public bool Allows(HintTier tier)
         {
             return MaxTier.HasValue && tier <= MaxTier.Value && tier >= HintTier.Nudge;
@@ -70,7 +73,11 @@ namespace MysteryGame.Knowledge
                     if (emotionCap == null || string.IsNullOrWhiteSpace(emotionCap.emotionId)) continue;
                     if (state.HasNpcEmotion(npc.npcId, emotionCap.emotionId) &&
                         state.GetNpcEmotion(npc.npcId, emotionCap.emotionId) > emotionCap.above)
-                        cap = Min(cap, emotionCap.maxTier);
+                    {
+                        HintTier? lowered = Min(cap, emotionCap.maxTier);
+                        if (cap.HasValue && lowered.HasValue && lowered.Value < cap.Value) offer.CappedByEmotion = true;
+                        cap = lowered;
+                    }
                 }
             }
 
