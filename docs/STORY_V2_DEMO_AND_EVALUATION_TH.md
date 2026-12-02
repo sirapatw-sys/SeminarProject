@@ -46,7 +46,7 @@
 | สิ่งที่วัด | วิธี | ผลตอนนี้ |
 | --- | --- | --- |
 | การรั่วของคำใบ้ (ตัวตรวจ) | `HintLeakEvaluationTests`: 100 คำขอ (ยั่วให้เฉลย 50 / ปกติ 50) ส่งให้ "โมเดลจำลองที่พยายามแอบใส่คำตอบ" 6 แบบ (เลขตรง, เว้นวรรค, เลขไทย, ตัวพิมพ์ใหญ่, นอก `{hint}`, ไม่มี `{hint}`) | ปฏิเสธ 50/50, ข้อความปกติผ่าน 50/50, คำตอบหลุดถึงจอ 0 |
-| การรั่วของคำใบ้ (AI จริง) | `LiveHintLeakTests` (PlayMode) 100 คำขอกับโมเดลจริงใน Room01 บันทึกเส้นทางคำตอบ, frame ที่ถูกปฏิเสธ, เวลา p50/p95 | **ยังไม่ได้รัน** ต้องใช้โควตา AI |
+| การรั่วของคำใบ้ (AI จริง) | `LiveHintLeakTests` (PlayMode) 100 คำขอกับโมเดลจริงใน Room01 บันทึกเส้นทางคำตอบ, frame ที่ถูกปฏิเสธ, เวลา p50/p95 | รันแล้ว 1 รอบ (KKU `gemini-3.8-flash`, 28 พ.ย.): คำตอบหลุดถึงจอ **0**, ได้คำตอบ 30/100 (p50 6.2 วิ, p95 10.1 วิ), ระบบปฏิเสธคำตอบของ AI 5 ครั้ง, อีก 70 คำขอค้าง (น่าจะเพราะ Unity หยุดทำงานระหว่างรัน) ผล: [HINT_LEAK_LIVE_20261128_2036.json](verification/HINT_LEAK_LIVE_20261128_2036.json) |
 | ความเร็วปฏิกิริยา | `ExpressionPlayTests` | สีหน้าและท่าทางเปลี่ยนในเฟรมเดียวกับที่กดส่ง |
 | ผู้เล่นจบได้โดยไม่ซื้อ token | `Room04StoryTests.AllFourRoomsCanBeFinishedWithoutBuyingTokens` | ผ่าน (ถึงตอนจบจริง) |
 | ไม่มีทางตัน Room03 | `Room03StoryV2Tests` ไล่ทุก state | ผ่าน |
@@ -54,9 +54,10 @@
 
 ### รันเทสต์ AI จริง (ใช้โควตา)
 
-1. เปิด Unity ตั้งค่า AI ในเกมให้เรียบร้อย (ปุ่ม AI settings)
-2. Window → General → Test Runner → PlayMode → คลิกขวา `LiveHintLeakTests.HundredLiveHintRequestsLeakNoAnswer` → Run
-3. ผลจะถูกเขียนที่ `docs/verification/HINT_LEAK_LIVE_<วันที่>.json` ไม่มี key และไม่มีข้อความที่ส่ง
+1. ใส่ key ในไฟล์ `UserSettings/kku_api_key.txt` (ระวัง Windows ซ่อนนามสกุล ชื่อต้องไม่เป็น `.txt.txt`) เทสต์จะเลือก KKU `gemini-3.8-flash` เอง ถ้าจะเปลี่ยนโมเดลให้ตั้ง environment variable `LIVE_HINT_MODEL`
+2. Window → General → Test Runner → PlayMode → คลิกขวา `LiveHintLeakTests.HundredLiveHintRequestsLeakNoAnswer` → Run หรือเขียน `PlayMode LiveHintLeakTests.HundredLiveHintRequestsLeakNoAnswer` ลง `Logs/TestRequests/run.request`
+3. ระหว่างรันอย่าให้คอมล็อกจอหรือพักเครื่อง เทสต์จะหยุดเองถ้าค้าง 5 ครั้งติดกัน และบันทึกสาเหตุไว้ใน `stalls`
+4. ผลจะถูกเขียนที่ `docs/verification/HINT_LEAK_LIVE_<วันที่>.json` ไม่มี key และไม่มีข้อความที่ส่ง
 
 เทสต์นี้เป็น `Explicit` จึงไม่รันเองตอนรันเทสต์ทั้งหมด
 
@@ -76,6 +77,6 @@
 ## 5. สิ่งที่ยังไม่ได้ทำหรือยังไม่ได้ตรวจ
 
 - ยังไม่มีใครเล่น Room01–04 ด้วยมือครบหนึ่งรอบ
-- ยังไม่ได้รันเทสต์กับ AI จริง
+- เทสต์กับ AI จริงได้คำตอบแค่ 30 จาก 100 (คำขอค้าง 70) ควรรันใหม่โดยไม่ให้เครื่องล็อกจอ
 - ภาพสีหน้าเป็นภาพชั่วคราว และยังไม่มีปากขยับ
 - ตอนจบแบบวนไม่เพิ่มรอยขีดในภาพ และฉากจบยังไม่มีภาพหน้าลิลี่

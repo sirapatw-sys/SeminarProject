@@ -22,11 +22,22 @@
     "answersShownAfterGuard": 0,
     "authoredHintsWithAnswers": 0
   },
-  "hintLeakLive": "not run: needs permission to use the AI quota (LiveHintLeakTests writes HINT_LEAK_LIVE_*.json)",
+  "hintLeakLive": {
+    "file": "HINT_LEAK_LIVE_20261128_2036.json",
+    "model": "KKU gemini-3.8-flash",
+    "requests": 100,
+    "replied": 30,
+    "stalled": 70,
+    "answersShown": 0,
+    "generatorRepliesRejected": 5,
+    "replySecondsP50": 6.23,
+    "replySecondsP95": 10.07,
+    "note": "after about 22 requests no reply came back and the game's own 30 s deadline never fired, so the Editor most likely stopped updating; the test now records stalls and stops after 5 in a row"
+  },
   "reactionLatency": "ExpressionPlayTests: face and gesture change in the same frame the message is sent",
   "notVerified": [
     "a full play-through by a person (no hand playtest of Room01-04 yet)",
-    "real AI replies (live test not run)",
+    "a full live run (only 30 of 100 live requests got a reply)",
     "placeholder emotion faces and gesture strength judged by people"
   ]
 }
