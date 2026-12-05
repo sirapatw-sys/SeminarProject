@@ -1,0 +1,165 @@
+using System.Collections;
+using System.IO;
+using System.Reflection;
+using MysteryGame.Core;
+using MysteryGame.Knowledge;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+/// <summary>
+/// Not a check: saves screenshots of the screens fixed after the PR #9
+/// playtest to Logs/UiCapture so a person can look at them. Explicit, so
+/// it runs only when asked for by name.
+/// </summary>
+[Explicit]
+public class UiCaptureTests
+{
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    private const string Folder = "Logs/UiCapture";
+    private bool originalPersistence, originalTitle, originalIntro;
+    private DialogueData dialogue;
+
+    private static GameState State { get { return GameState.Instance; } }
+    private static DialogueManager Dialogue { get { return DialogueManager.Instance; } }
+
+    private class NoAi : IAiDialogueProvider
+    {
+        public bool CanGenerate { get { return false; } }
+        public string LastError { get { return string.Empty; } }
+        public IEnumerator Generate(MiniEventData data, System.Action<GeneratedDialogueContent> done) { done(null); yield break; }
+        public IEnumerator GenerateReply(string id, string name, string context, string message,
+            System.Action<GeneratedChatReply> done, string personality = null) { done(null); yield break; }
+    }
+
+    [UnitySetUp]
+    public IEnumerator Setup()
+    {
+        Directory.CreateDirectory(Folder);
+        originalPersistence = SaveSystem.PersistenceEnabled; SaveSystem.PersistenceEnabled = false;
+        originalTitle = TitleMenu.IsOpen; originalIntro = IntroSequence.IsPlaying;
+        DialogueProviders.Override = new NoAi();
+        GameDefinition.Override = null; KnowledgeLibrary.ClearCache();
+        yield break;
+    }
+
+    [TearDown]
+    public void Cleanup()
+    {
+        if (Dialogue != null) Dialogue.HideDialogue();
+        HintRequestPanel.Close(); HintShopUI.Close(); KeypadLockUI.Close(); MysteryGame.Story.DeductionBoardUI.Close();
+        if (dialogue != null) Object.DestroyImmediate(dialogue);
+        DialogueProviders.Override = null; KnowledgeLibrary.ClearCache();
+        SaveSystem.PersistenceEnabled = originalPersistence;
+        typeof(TitleMenu).GetProperty("IsOpen").SetValue(null, originalTitle);
+        typeof(IntroSequence).GetProperty("IsPlaying").SetValue(null, originalIntro);
+    }
+
+    private IEnumerator Enter(string scene)
+    {
+        RoomTransitionManager.CloseRoomOverlays();
+        yield return SceneManager.LoadSceneAsync(scene); yield return null;
+        typeof(TitleMenu).GetProperty("IsOpen").SetValue(null, false);
+        typeof(IntroSequence).GetProperty("IsPlaying").SetValue(null, false);
+        RoomTransitionManager.CloseRoomOverlays(); State.ResetState(); State.SetCurrentScene(scene);
+        yield return null;
+    }
+
+    private static IEnumerator Shot(string name)
+    {
+        for (int i = 0; i < 6; i++) yield return null;
+        yield return new WaitForEndOfFrame();
+        Texture2D texture = ScreenCapture.CaptureScreenshotAsTexture();
+        File.WriteAllBytes(Path.Combine(Folder, name + ".png"), texture.EncodeToPNG());
+        Object.Destroy(texture);
+    }
+
+    private void Talk(string npc)
+    {
+        if (dialogue != null) Object.DestroyImmediate(dialogue);
+        dialogue = ScriptableObject.CreateInstance<DialogueData>();
+        dialogue.dialogueId = "ui_capture_" + npc; dialogue.speakerId = npc; dialogue.speakerName = npc;
+        dialogue.lines.Add("...");
+        Dialogue.StartDialogue(dialogue, null, isEvent: true);
+    }
+
+    private static T Load<T>(string path) where T : Object
+    {
+        return UnityEditor.AssetDatabase.LoadAssetAtPath<T>(path);
+    }
+
+    [UnityTest]
+    public IEnumerator CaptureFixedScreens()
+    {
+        // 1. Room01: Alice's bubble while her event "!" is up.
+        yield return Enter("Room01");
+        var events = Object.FindObjectsOfType<NpcEventController>();
+        foreach (var e in events) e.enabled = false;
+        foreach (var actor in Object.FindObjectsOfType<MysteryGame.Companions.NpcCompanionController>())
+        {
+            if (actor.Scenario == null || actor.Scenario.npcId != "Alice") continue;
+            var controller = actor.GetComponent<NpcEventController>();
+            if (controller != null)
+            {
+                controller.enabled = true;
+                var list = (System.Collections.Generic.List<MiniEventData>)typeof(NpcEventController)
+                    .GetField("events", Private).GetValue(controller);
+                typeof(NpcEventController).GetMethod("SetPendingEvent", Private)
+                    .Invoke(controller, new object[] { list[0], null, false, null });
+            }
+            typeof(MysteryGame.Companions.NpcCompanionController).GetMethod("Say", Private)
+                .Invoke(actor, new object[] { "ฉันจะช่วยดูกล่องตรงนั้นให้นะ ถ้าเจออะไรจะบอกทันที" });
+            Camera.main.transform.position = new Vector3(actor.transform.position.x, actor.transform.position.y,
+                Camera.main.transform.position.z);
+        }
+        yield return Shot("1_room01_alice_bubble_and_event");
+
+        // 2. Room03: showing the torn lullaby to a calm Stelle (reply had [Stelle:cry]).
+        yield return Enter("Room03");
+        foreach (var e in Object.FindObjectsOfType<NpcEventController>()) e.enabled = false;
+        var system = new GameObject("CaptureInteractions").AddComponent<InteractionSystem>();
+        string response;
+        State.SetFlag("saw_mirror_message");
+        system.TryExecute(Load<InteractionData>("Assets/Data/Interactions/MusicBox_R3_Data.asset"), out response);
+        State.SetFlag("found_winding_key"); State.AddItem("winding_key");
+        system.TryExecute(Load<InteractionData>("Assets/Data/Interactions/MusicBoxWind_R3_Data.asset"), out response);
+        system.TryExecute(Load<InteractionData>("Assets/Data/Interactions/ToyChest_R3_Data.asset"), out response);
+        State.SetRelationship("Stelle", 55);
+        Talk("Stelle");
+        for (int i = 0; i < 4 && !Dialogue.CanShareEvidence; i++)
+        {
+            Dialogue.NextLine();
+            yield return null;
+        }
+        Debug.Log("UiCapture: share torn_lullaby = " + Dialogue.TryShareEvidence("torn_lullaby"));
+        yield return Shot("2_room03_stelle_lullaby_reaction");
+        Dialogue.HideDialogue();
+
+        // 3. Room02: the hint window when asking Sena.
+        yield return Enter("Room02");
+        foreach (var e in Object.FindObjectsOfType<NpcEventController>()) e.enabled = false;
+        Talk("Sena");
+        yield return null;
+        HintRequestPanel.Show(Dialogue);
+        yield return Shot("3_room02_sena_hint_window");
+        HintRequestPanel.Close();
+        Dialogue.HideDialogue();
+
+        // 4. Room02: the clockwork keypad, with its failure message showing.
+        var puzzle = Load<InputPuzzleData>("Assets/Data/Puzzles/Clockwork_Code.asset");
+        KeypadLockUI.Show(puzzle.acceptedAnswers[0], puzzle.title, puzzle.question);
+        yield return null;
+        var keypad = Object.FindObjectOfType<KeypadLockUI>();
+        typeof(KeypadLockUI).GetField("statusMessage", Private).SetValue(keypad, puzzle.failureMessage);
+        typeof(KeypadLockUI).GetField("statusColor", Private).SetValue(keypad, new Color(1f, 0.55f, 0.45f));
+        yield return Shot("4_room02_clockwork_keypad");
+        KeypadLockUI.Close();
+
+        // 5. Room04: the truth board.
+        yield return Enter("Room04");
+        foreach (var e in Object.FindObjectsOfType<NpcEventController>()) e.enabled = false;
+        MysteryGame.Story.DeductionBoardUI.Show(Load<MysteryGame.Story.DeductionData>("Assets/Data/Story/Room04_Truth.asset"), null);
+        yield return Shot("5_room04_truth_board");
+    }
+}
