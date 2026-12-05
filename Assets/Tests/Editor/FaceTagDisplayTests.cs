@@ -30,6 +30,30 @@ namespace MysteryGame.Tests
         }
 
         [Test]
+        public void NullAndEmptyStayAsTheyAre()
+        {
+            string emotion;
+            Assert.That(FaceTags.Remove(null, out emotion), Is.Null);
+            Assert.That(FaceTags.Remove(string.Empty, out emotion), Is.Empty);
+            Assert.That(emotion, Is.Null);
+        }
+
+        [Test]
+        public void AnOldSavesTaggedLinesNeverReachTheModel()
+        {
+            // Saves from before the fix kept "[Stelle:cry] ..." in the log.
+            var log = new[]
+            {
+                new MysteryGame.Core.ConversationTurn { SpeakerId = "player", Text = "(หลักฐาน) แผ่นเพลง" },
+                new MysteryGame.Core.ConversationTurn { SpeakerId = "Stelle", Text = "แผ่นเพลง\n\n[Stelle:cry] ...เพลงนี้" },
+                new MysteryGame.Core.ConversationTurn { SpeakerId = "Stelle", Text = "[:blank]" },
+            };
+            var picked = NpcKnowledgeContext.SelectRecentTurns(log, 10, 1400);
+            Assert.That(picked.Count, Is.EqualTo(2), "a line that was only a tag is dropped");
+            Assert.That(picked[1].Text, Is.EqualTo("แผ่นเพลง\n\n...เพลงนี้"));
+        }
+
+        [Test]
         public void NoEvidenceReactionShowsATag()
         {
             foreach (string id in new[] { "Alice", "Sena", "Rina", "Stelle" })

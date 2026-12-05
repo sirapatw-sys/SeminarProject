@@ -155,15 +155,25 @@ public class UiCaptureTests
         HintRequestPanel.Close();
         Dialogue.HideDialogue();
 
-        // 4. Room02: the clockwork keypad, with its failure message showing.
-        var puzzle = Load<InputPuzzleData>("Assets/Data/Puzzles/Clockwork_Code.asset");
-        KeypadLockUI.Show(puzzle.acceptedAnswers[0], puzzle.title, puzzle.question);
-        yield return null;
-        var keypad = Object.FindObjectOfType<KeypadLockUI>();
-        typeof(KeypadLockUI).GetField("statusMessage", Private).SetValue(keypad, puzzle.failureMessage);
-        typeof(KeypadLockUI).GetField("statusColor", Private).SetValue(keypad, new Color(1f, 0.55f, 0.45f));
-        yield return Shot("4_room02_clockwork_keypad");
-        KeypadLockUI.Close();
+        // 4. Every keypad puzzle (Room02's clockwork panel was cut off), with
+        // its failure message showing.
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:InputPuzzleData"))
+        {
+            var puzzle = Load<InputPuzzleData>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+            if (puzzle == null || !puzzle.numeric || puzzle.acceptedAnswers == null || puzzle.acceptedAnswers.Count != 1) continue;
+            KeypadLockUI.Show(puzzle.acceptedAnswers[0], puzzle.title, puzzle.question);
+            yield return null;
+            var keypad = Object.FindObjectOfType<KeypadLockUI>();
+            typeof(KeypadLockUI).GetField("statusMessage", Private).SetValue(keypad, puzzle.failureMessage);
+            typeof(KeypadLockUI).GetField("statusColor", Private).SetValue(keypad, new Color(1f, 0.55f, 0.45f));
+            yield return Shot("4_keypad_" + puzzle.puzzleId);
+            KeypadLockUI.Close();
+        }
+
+        // 4b. The hint shop (same rounded panel as the hint window).
+        HintShopUI.Show();
+        yield return Shot("4b_hint_shop");
+        HintShopUI.Close();
 
         // 5. Room04: the truth board.
         yield return Enter("Room04");

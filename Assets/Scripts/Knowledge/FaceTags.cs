@@ -16,7 +16,7 @@ namespace MysteryGame.Knowledge
         public static string Remove(string text, out string emotion)
         {
             emotion = null;
-            if (string.IsNullOrEmpty(text)) return string.Empty;
+            if (string.IsNullOrEmpty(text)) return text;
             Match first = Tag.Match(text);
             if (!first.Success) return text;
             emotion = first.Groups["emo"].Value;

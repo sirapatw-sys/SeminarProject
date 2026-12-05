@@ -177,9 +177,17 @@ namespace MysteryGame.Knowledge
                     continue;
                 }
 
-                string text = turn.Text.Length > HistoryTurnCharLimit
-                    ? turn.Text.Substring(0, HistoryTurnCharLimit) + "…"
-                    : turn.Text;
+                // Saves from before face tags were stripped at the source may
+                // still hold "[Stelle:cry]": never echo one to the model.
+                string clean = FaceTags.Remove(turn.Text, out _);
+                if (string.IsNullOrWhiteSpace(clean))
+                {
+                    continue;
+                }
+
+                string text = clean.Length > HistoryTurnCharLimit
+                    ? clean.Substring(0, HistoryTurnCharLimit) + "…"
+                    : clean;
                 if (used + text.Length > charBudget)
                 {
                     break;

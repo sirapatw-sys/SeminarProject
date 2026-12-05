@@ -112,16 +112,15 @@ namespace MysteryGame.Knowledge
             bool freshActions = reaction != null && reaction.actions != null && reaction.actions.Count > 0 &&
                 !state.HasFlag(reactionFlag);
 
-            string interpretation = reaction != null
-                ? (repeated && !freshActions ? reaction.repeatReply : reaction.reply) : null;
+            // The journal, the conversation log, the AI's context and every
+            // chat that shows this reply get it without the face tag.
+            string emotion;
+            string interpretation = FaceTags.Remove(reaction != null
+                ? (repeated && !freshActions ? reaction.repeatReply : reaction.reply) : null, out emotion);
             if (string.IsNullOrWhiteSpace(interpretation))
                 interpretation = repeated
                     ? "หลักฐานนี้ฉันดูแล้ว เรายังกลับมาทบทวนด้วยกันได้"
                     : "ขอบคุณที่เอามาให้ดู ตอนนี้ฉันรู้ข้อมูลนี้แล้ว";
-            // The journal, the conversation log, the AI's context and every
-            // chat that shows this reply get it without the face tag.
-            string emotion;
-            interpretation = FaceTags.Remove(interpretation, out emotion);
             result = new EvidenceShareResult
             {
                 Fact = fact,

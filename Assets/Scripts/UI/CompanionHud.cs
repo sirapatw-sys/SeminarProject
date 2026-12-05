@@ -77,11 +77,12 @@ namespace MysteryGame.Companions
                         actor.Mode == CompanionMode.Helping ? " · จับไว้ให้แล้ว" : " · กำลังไปช่วย") : station.title;
                 DrawWorld(middle, text, caption, new Vector2(190f, 32f));
             }
-            // The event "!" sits at 1.2 above the NPC (NpcEventController):
-            // while it shows, everything drawn here goes above it.
+            // While the NPC's event "!" shows (its height is set per scene),
+            // everything drawn here goes above it.
             var events = GetComponent<NpcEventController>();
             bool eventMark = events != null && events.isActiveAndEnabled && events.HasPendingEvent;
-            Vector2 head = (Vector2)actor.transform.position + Vector2.up * (eventMark ? 1.75f : 1.1f);
+            float lift = eventMark ? Mathf.Max(1.1f, events.IndicatorHeight + 0.55f) : 1.1f;
+            Vector2 head = (Vector2)actor.transform.position + Vector2.up * lift;
             if (actor.HasBubble)
             {
                 float width = Mathf.Min(340f, UiScale.Width - 16f);
