@@ -23,9 +23,11 @@ PORTRAITS = os.path.join(ASSETS, "Art", "Portraits")
 OUT = os.path.join(PORTRAITS, "Emotions")
 SOURCES = {
     # npc: (source image, crop box in source pixels)
-    "Alice": ("Alice.png", (230, 110, 690, 570)),
-    "Rina": ("Rina_Portrait.png", (210, 260, 650, 700)),
-    "Sena": ("Sena_Portrait.png", (200, 230, 640, 670)),
+    # The whole head with a little room above it: on a transparent
+    # background a crop through the hair shows as a hard flat edge.
+    "Alice": ("Alice.png", (205, 75, 715, 585)),
+    "Rina": ("Rina_Portrait.png", (170, 140, 690, 660)),
+    "Sena": ("Sena_Portrait.png", (160, 140, 680, 660)),
     "Stelle": ("Emotions/Stelle_blank.png", None),
 }
 # Stelle's drawn faces cover these ids already (see aliases in Stelle.asset).
@@ -63,7 +65,10 @@ def desaturate(im, factor):
 
 def mark(im, emotion):
     d = ImageDraw.Draw(im)
-    ink = (30, 30, 40, 255)
+    # Marks sit on the dark dialogue panel now that the background is clear:
+    # light ink; the thought bubble keeps dark dots on its white fill.
+    ink = (240, 236, 228, 255)
+    dark = (30, 30, 40, 255)
     if emotion == "happy":
         im = tint(im, (255, 214, 140), 0.12)
         d = ImageDraw.Draw(im)
@@ -75,7 +80,7 @@ def mark(im, emotion):
         im = desaturate(tint(im, (90, 120, 190), 0.18), 0.7)
         d = ImageDraw.Draw(im)
         for x in range(40, 200, 30):
-            d.line((x, 10, x, 90), fill=(70, 80, 120, 200), width=4)
+            d.line((x, 10, x, 90), fill=(150, 175, 230, 220), width=4)
         d.ellipse((430, 300, 470, 360), fill=(150, 200, 255, 255), outline=ink, width=3)
         d.polygon([(450, 260), (433, 315), (467, 315)], fill=(150, 200, 255, 255))
     elif emotion == "angry":
@@ -94,10 +99,10 @@ def mark(im, emotion):
             r = math.radians(a)
             d.line((150, 100, 150 + math.cos(r) * 50, 100 + math.sin(r) * 50), fill=ink, width=6)
     elif emotion == "thinking":
-        d.ellipse((330, 20, 500, 140), fill=(255, 255, 255, 235), outline=ink, width=5)
-        d.ellipse((330, 150, 360, 180), fill=(255, 255, 255, 235), outline=ink, width=4)
+        d.ellipse((330, 20, 500, 140), fill=(255, 255, 255, 235), outline=dark, width=5)
+        d.ellipse((330, 150, 360, 180), fill=(255, 255, 255, 235), outline=dark, width=4)
         for x in (370, 415, 460):
-            d.ellipse((x - 12, 70, x + 12, 94), fill=ink)
+            d.ellipse((x - 12, 70, x + 12, 94), fill=dark)
     elif emotion == "nervous":
         im = tint(im, (160, 190, 220), 0.08)
         d = ImageDraw.Draw(im)

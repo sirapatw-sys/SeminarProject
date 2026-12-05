@@ -24,6 +24,9 @@ namespace MysteryGame.Tests
             string emotion;
             Assert.That(DialogueManager.RemoveFaceTags("press [ Esc ] or [E]", out emotion), Is.EqualTo("press [ Esc ] or [E]"));
             Assert.That(emotion, Is.Null);
+            // A time in brackets is not a face (Room02's clock puzzle).
+            Assert.That(DialogueManager.RemoveFaceTags("set it to [03:01]", out emotion), Is.EqualTo("set it to [03:01]"));
+            Assert.That(emotion, Is.Null);
         }
 
         [Test]

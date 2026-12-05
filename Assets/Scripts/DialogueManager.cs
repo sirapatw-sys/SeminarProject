@@ -205,18 +205,17 @@ public class DialogueManager : MonoBehaviour
         choicePanel.SetActive(false);
         showingChoiceResponse = false;
         ShowSpeaker(activeNpcId);
-        // A reaction may carry a face tag ([Stelle:cry]) after the clue's
-        // statement: show the face, never the tag.
-        string faceEmotion;
-        string shownReply = RemoveFaceTags(result.Reply, out faceEmotion);
-        if (string.IsNullOrEmpty(faceEmotion)) HideEmotion();
-        else ShowEmotion(activeNpcId, faceEmotion);
+        // A reaction's face tag ([Stelle:cry]) arrives as result.Emotion; the
+        // reply text itself is already clean.
+        string shownReply = result.Reply ?? string.Empty;
+        if (string.IsNullOrEmpty(result.Emotion)) HideEmotion();
+        else ShowEmotion(activeNpcId, result.Emotion);
         // Preserve ordinary greeting choices; the next button resumes them.
         dialogueLines = new[] { shownReply };
         currentLine = 0;
         activeDialogueContext = shownReply;
         SetDialogueText(EscapeRichText(shownReply) + InsightFor(0, closenessBefore));
-        AnimateSpeakerForText(result.Reply);
+        AnimateSpeakerForText(shownReply);
         continueButton.gameObject.SetActive(activeChoices != null && activeChoices.Count > 0);
         SfxPlayer.Play(SfxPlayer.Cue.Talk);
         if (evidencePicker != null) evidencePicker.RefreshAvailability();
@@ -868,19 +867,10 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    private static readonly Regex FaceTag = new Regex(@"\[[A-Za-z0-9_]*:(?<emo>[A-Za-z0-9_]+)\]\s*");
-
-    /// <summary>
-    /// Removes every [Who:face] / [:face] tag from text shown as one block
-    /// (evidence reactions, chat replies) and returns the first face.
-    /// </summary>
+    /// <summary>See <see cref="FaceTags.Remove"/>.</summary>
     public static string RemoveFaceTags(string text, out string emotion)
     {
-        emotion = null;
-        if (string.IsNullOrEmpty(text)) return string.Empty;
-        Match first = FaceTag.Match(text);
-        if (first.Success) emotion = first.Groups["emo"].Value;
-        return FaceTag.Replace(text, string.Empty);
+        return FaceTags.Remove(text, out emotion);
     }
 
     /// <summary>Line text for logs and prompts: [Who] becomes "Who: ", faces vanish.</summary>
@@ -1631,6 +1621,11 @@ public class DialogueManager : MonoBehaviour
             { reply = askBack; companionCommand = askBack; }
             else reply = BuildFallbackReply(playerMessage);
         }
+        // A face tag in the reply ([:shock]) becomes its emotion; it is never
+        // shown, logged in the conversation or fed back to the model.
+        string tagEmotion;
+        reply.reply = FaceTags.Remove(reply.reply, out tagEmotion);
+        if (string.IsNullOrWhiteSpace(reply.emotion) && !string.IsNullOrEmpty(tagEmotion)) reply.emotion = tagEmotion;
         LastReplyRoute = companionCommand != null ? "companion" : answerReply != null ? "authored" :
             generated != null ? "provider" : hintReply != null ? "hint" : "fallback";
         LastPolicyReason = policyReason;
@@ -1713,7 +1708,7 @@ public class DialogueManager : MonoBehaviour
             EscapeRichText(playerMessage) +
             "\n\n<color=#E8B950><b>" +
             EscapeRichText(activeSpeakerName) +
-            ":</b></color> " + EscapeRichText(RemoveFaceTags(reply.reply, out _)) +
+            ":</b></color> " + EscapeRichText(reply.reply) +
             insight + serviceNotice);
         AnimateSpeakerForText(reply.reply);
         // The reply's own face and gesture when the NPC has them, otherwise

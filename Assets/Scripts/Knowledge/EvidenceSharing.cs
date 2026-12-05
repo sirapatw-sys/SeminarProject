@@ -8,7 +8,10 @@ namespace MysteryGame.Knowledge
     public class EvidenceShareResult
     {
         public RoomFact Fact;
+        /// <summary>Clean text: the reaction's face tag is in <see cref="Emotion"/>.</summary>
         public string Reply;
+        /// <summary>The face the reaction asks for (from a tag such as [Stelle:cry]), or null.</summary>
+        public string Emotion;
         public bool AlreadyShared;
         public bool JournalEntryAdded;
         public int RelationshipDelta;
@@ -115,11 +118,16 @@ namespace MysteryGame.Knowledge
                 interpretation = repeated
                     ? "หลักฐานนี้ฉันดูแล้ว เรายังกลับมาทบทวนด้วยกันได้"
                     : "ขอบคุณที่เอามาให้ดู ตอนนี้ฉันรู้ข้อมูลนี้แล้ว";
+            // The journal, the conversation log, the AI's context and every
+            // chat that shows this reply get it without the face tag.
+            string emotion;
+            interpretation = FaceTags.Remove(interpretation, out emotion);
             result = new EvidenceShareResult
             {
                 Fact = fact,
                 AlreadyShared = repeated,
                 Reply = fact.statement + "\n\n" + interpretation,
+                Emotion = emotion,
             };
 
             if (!repeated)

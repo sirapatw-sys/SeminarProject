@@ -94,6 +94,22 @@ namespace MysteryGame.Tests
         }
 
         [Test]
+        public void TheLullabyReactionIsAFaceNotATagEverywhereItIsKept()
+        {
+            // PR #9 playtest: "[Stelle:cry]" showed as text. The tag becomes
+            // the face; the screen, journal and conversation log get clean text.
+            WindOnce();
+            State.SetRelationship("Stelle", 55);
+            EvidenceShareResult result;
+            Assert.That(EvidenceSharing.TryShare(State, "Stelle", "torn_lullaby", out result), Is.True);
+            Assert.That(result.Emotion, Is.EqualTo("cry"));
+            Assert.That(result.Reply, Does.Not.Contain("[Stelle"));
+            Assert.That(result.Reply, Does.Contain("แม่เคยร้องให้สเตลฟัง"));
+            Assert.That(State.GetJournal().Any(e => e.Text != null && e.Text.Contains("[Stelle")), Is.False);
+            Assert.That(State.GetConversationLog("Stelle").Any(t => t.Text != null && t.Text.Contains("[Stelle")), Is.False);
+        }
+
+        [Test]
         public void ACloseFriendSingsWithoutBeingCalmed()
         {
             WindOnce();

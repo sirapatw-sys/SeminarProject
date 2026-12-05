@@ -115,6 +115,15 @@ public class UiCaptureTests
         }
         yield return Shot("1_room01_alice_bubble_and_event");
 
+        // 1b. A regenerated placeholder face in the emotion box (was white
+        // with a black "placeholder" strip).
+        Talk("Alice");
+        yield return null;
+        typeof(DialogueManager).GetMethod("ShowEmotion", Private).Invoke(Dialogue, new object[] { "Alice", "happy" });
+        yield return new WaitForSecondsRealtime(0.4f);
+        yield return Shot("1b_room01_alice_placeholder_face");
+        Dialogue.HideDialogue();
+
         // 2. Room03: showing the torn lullaby to a calm Stelle (reply had [Stelle:cry]).
         yield return Enter("Room03");
         foreach (var e in Object.FindObjectsOfType<NpcEventController>()) e.enabled = false;
