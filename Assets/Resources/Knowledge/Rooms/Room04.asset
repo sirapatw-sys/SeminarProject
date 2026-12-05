@@ -1,0 +1,173 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f6478a9b0c1d2e3f4a5b60, type: 3}
+  m_Name: Room04
+  m_EditorClassIdentifier:
+  roomId: Room04
+  enteredFlag: room04_entered
+  roomName: "ห้องทำงานตอนตีสาม"
+  companionScenario: {fileID: 0}
+  gameplayTerms:
+  - "รอยขีด"
+  - "ลายมือ"
+  - "สมุดบันทึก"
+  - "ลิ้นชัก"
+  - "นาฬิกาพก"
+  - "นาฬิกาแขวน"
+  - "ภาพวาด"
+  - "ประตู"
+  - "tally"
+  - "handwriting"
+  - "pocket watch"
+  - "clock"
+  roomDescription: "ห้องทำงานห้องแรก แต่เป็นตอน 02:59 แสงจันทร์สว่างกว่าเดิม ภาพวาดแขวนตรง โซ่ที่ประตูหายไป นาฬิกาแขวนชี้ 02:59 และสั่นอยู่กับที่ ข้างประตูมีรอยขีดแปดเส้น บนโต๊ะทำงานมีสมุดบันทึกเปิดค้าง ลิ้นชักข้างโต๊ะยังคล้องแม่กุญแจเดิม อลิซ รินะ และสเตลอยู่ในห้องด้วย"
+  background: {fileID: 21300000, guid: 5704a1c0de0c4a0b9d1e2f3a4b5c6d0b, type: 3}
+  sounds:
+  - clip: {fileID: 8300000, guid: e49a4bb20c59497ab7c95f3ce3b04303, type: 3}
+    volume: 0.45
+  - clip: {fileID: 8300000, guid: b318a1334bd048028a187d3b03c95097, type: 3}
+    volume: 0.025
+  hauntedDrone: 0
+  facts:
+  - factId: journal_handwriting
+    canShareAsEvidence: 1
+    evidenceTitle: "สมุดบันทึกบนโต๊ะ"
+    evidenceAliases: ["สมุดบันทึก"]
+    statement: "สมุดบันทึกบนโต๊ะทำงานเขียนว่า 'ถ้ายังออกไปไม่ได้ อย่าลืมนับคืน' ลายมือดูคุ้นตาอย่างประหลาด"
+    revealedWhen:
+    - type: 0
+      targetId: room04_entered
+      amount: 0
+    isPuzzleAnswer: 0
+  - factId: eighth_mark
+    canShareAsEvidence: 1
+    evidenceTitle: "รอยขีดเส้นที่แปด"
+    evidenceAliases: ["เส้นที่แปด"]
+    statement: "รอยขีดข้างประตูกลายเป็นแปดเส้น เส้นใหม่ยังสด ทั้งที่ไม่มีใครในพวกเราจำได้ว่าขีดมัน"
+    revealedWhen:
+    - type: 0
+      targetId: noticed_new_tally
+      amount: 0
+    isPuzzleAnswer: 0
+  - factId: same_handwriting
+    canShareAsEvidence: 1
+    evidenceTitle: "ลายมือเดียวกัน"
+    evidenceAliases: ["ลายมือ"]
+    statement: "ลายมือหลังภาพวาดกับในสมุดบันทึกเป็นลายมือเดียวกัน คือลายมือของผมเอง"
+    revealedWhen:
+    - type: 0
+      targetId: compared_handwriting
+      amount: 0
+    isPuzzleAnswer: 0
+  - factId: pocket_watch_found
+    canShareAsEvidence: 1
+    evidenceTitle: "นาฬิกาพกของ อ. เวลส์"
+    evidenceAliases: ["นาฬิกาพก"]
+    statement: "ในลิ้นชักมีนาฬิกาพกสลักชื่อ 'อ. เวลส์' เข็มวินาทียังเดิน เป็นเรือนเดียวในบ้านที่ไม่เคยหยุด"
+    revealedWhen:
+    - type: 0
+      targetId: found_pocket_watch
+      amount: 0
+    isPuzzleAnswer: 0
+  steps:
+  - stepId: notice_new_tally
+    summary: "นับรอยขีดข้างประตูอีกครั้ง"
+    interactionId: inspect_tally_r4
+    availableWhen: []
+    completedWhen:
+    - type: 0
+      targetId: noticed_new_tally
+      amount: 0
+    vagueHint: "ลองดูข้างประตูอีกทีสิ"
+    normalHint: "รอยขีดข้างประตูที่เคยนับไว้ ตอนนี้นับได้เท่าเดิมไหม"
+    explicitHint: "นับรอยขีดข้างประตูใหม่อีกครั้ง"
+    nudgeHint: "ห้องนี้เหมือนเดิมเป๊ะ ...หรือไม่เหมือน?"
+    solutionHint: "รอยขีดกลายเป็นแปดเส้น มีเส้นใหม่เพิ่มมา"
+    branchId: A
+    topicTerms: ["รอยขีด", "tally"]
+    requiredEvidence: []
+  - stepId: compare_handwriting
+    summary: "เทียบลายมือในสมุดบันทึกกับข้อความหลังภาพวาด"
+    interactionId: compare_handwriting
+    availableWhen:
+    - type: 14
+      targetId: painting_arrow
+      amount: 0
+    completedWhen:
+    - type: 0
+      targetId: compared_handwriting
+      amount: 0
+    vagueHint: "บนโต๊ะมีสมุดบันทึกเปิดค้างอยู่"
+    normalHint: "ลายมือหลังภาพวาดกับในสมุดบนโต๊ะ ลองเทียบกันดู"
+    explicitHint: "อ่านสมุดบันทึกบนโต๊ะแล้วเทียบกับข้อความหลังภาพ"
+    nudgeHint: "ข้อความแรกที่เราเจอ ใครเป็นคนเขียนกันนะ"
+    solutionHint: "สมุดบนโต๊ะกับข้อความหลังภาพเป็นลายมือเดียวกัน ลายมือของเธอเอง"
+    branchId: A
+    topicTerms: ["ลายมือ", "สมุดบันทึก", "handwriting"]
+    requiredEvidence: [painting_arrow, journal_handwriting]
+  - stepId: find_pocket_watch
+    summary: "เปิดลิ้นชักที่เคยไขด้วยรหัส"
+    interactionId: open_drawer_r4
+    availableWhen: []
+    completedWhen:
+    - type: 0
+      targetId: found_pocket_watch
+      amount: 0
+    vagueHint: "ลิ้นชักที่เราเคยเปิด ลองดูอีกทีสิ"
+    normalHint: "ตำราในหอสมุดพูดถึงนาฬิกาพกที่ไม่เคยหยุด ...ลิ้นชักอาจมีอะไรใหม่"
+    explicitHint: "เปิดลิ้นชักข้างโต๊ะอีกครั้ง"
+    nudgeHint: "ในห้องนี้มีเสียงติ๊กแผ่วๆ มาจากไหนสักแห่ง"
+    solutionHint: "ในลิ้นชักมีนาฬิกาพกที่ยังเดินอยู่"
+    branchId: B
+    topicTerms: ["ลิ้นชัก", "นาฬิกาพก", "drawer"]
+    requiredEvidence: [watch_manual]
+  - stepId: wind_pocket_watch
+    summary: "ไขนาฬิกาพกด้วยที่ไขลานจากกล่องดนตรี"
+    interactionId: wind_pocket_watch
+    availableWhen:
+    - type: 2
+      targetId: pocket_watch
+      amount: 0
+    - type: 2
+      targetId: winding_key
+      amount: 0
+    completedWhen:
+    - type: 0
+      targetId: pocket_watch_running
+      amount: 0
+    vagueHint: "ของที่เราเก็บมาจากห้องก่อนอาจใช้กับมันได้"
+    normalHint: "ที่ไขลานจากกล่องดนตรีกับนาฬิกาพก น่าจะเข้ากันได้"
+    explicitHint: "ใช้ที่ไขลานไขนาฬิกาพก"
+    nudgeHint: "นาฬิกาพกเหมือนจะเดินช้าลงนะ"
+    solutionHint: "เอาที่ไขลานจากกล่องดนตรีไปไขนาฬิกาพก"
+    branchId: B
+    topicTerms: ["นาฬิกาพก", "ไขลาน", "pocket watch"]
+    requiredEvidence: [pocket_watch_found]
+  - stepId: open_truth_board
+    summary: "สรุปความจริงของคืนนี้ที่นาฬิกาแขวน"
+    interactionId: open_truth_board
+    availableWhen:
+    - type: 0
+      targetId: pocket_watch_running
+      amount: 0
+    completedWhen:
+    - type: 0
+      targetId: truth_board_opened
+      amount: 0
+    vagueHint: "นาฬิกาบนผนังเหมือนกำลังรออะไรสักอย่าง"
+    normalHint: "ตอนนี้มีนาฬิกาที่ยังเดินแล้ว ลองกลับไปที่นาฬิกาแขวน"
+    explicitHint: "ไปที่นาฬิกาแขวนเพื่อสรุปความจริง"
+    nudgeHint: "ถึงเวลาคิดแล้วว่าทั้งหมดนี้แปลว่าอะไร"
+    solutionHint: "ที่นาฬิกาแขวน ตอบคำถามทั้งสี่ข้อพร้อมแนบหลักฐาน"
+    branchId: exit
+    topicTerms: ["นาฬิกาแขวน", "ความจริง", "สรุป"]
+    requiredEvidence: []

@@ -18,3 +18,14 @@ world_y = (540 - py) / 108; the player collides at the feet).
 Overwrite the PNG only; keep its `.meta` so references stay valid.
 `python atlas.py C D E` writes labelled previews of the sprite sheets
 (`atlas_C.png` ...) to find sprite indices.
+
+## Emotion faces and items
+
+- `emotion_placeholders.py`: stand-in faces in `Assets/Art/Portraits/Emotions/`
+  (see the README there). Creates missing files only.
+- `pocket_watch.py`: the Room04 pocket watch item icon.
+- `ROOM01_THREE_AM=1 python room01.py` writes `Room04_Study_ThreeAM.png`
+  (copy it to `Assets/Art/Backgrounds/`); without it, `Room01_Study_Dark.png`.
+
+If the team paints a room or an icon by hand, overwrite the PNG (keep its `.meta`)
+and stop using that room's script.

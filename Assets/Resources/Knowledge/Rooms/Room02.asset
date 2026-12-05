@@ -43,6 +43,12 @@ MonoBehaviour:
   - "brazier"
   - "clockwork"
   - "gate"
+  - "เฟือง"
+  - "ช่องตั้งเวลา"
+  - "หีบศิลา"
+  - "นาฬิกาพก"
+  - "pocket watch"
+  - "chest"
   facts:
   - factId: clock_inscription
     statement: "แผ่นทองเหลืองใต้หน้าปัดนาฬิกาโบราณสลักว่า 'เมื่อเข็มข้ามเที่ยงคืนไป สิ่งที่เจ้าเฝ้ารอทั้งคืนจะเปลี่ยนชื่อของมันทันที'"
@@ -116,6 +122,61 @@ MonoBehaviour:
     revealedWhen: []
     isPuzzleAnswer: 0
     isPuzzleGuidance: 1
+  - factId: ledger_wells
+    canShareAsEvidence: 1
+    evidenceTitle: "บันทึกการยืมของ อ. เวลส์"
+    evidenceAliases: ["สมุดทะเบียน", "อ. เวลส์"]
+    statement: "สมุดทะเบียนมีบรรทัดว่า 'ยืม ตำรากลไกดวงดาว โดย อ. เวลส์ · 2 ก.ค. 1951 · ยังไม่คืน'"
+    revealedWhen:
+    - type: 0
+      targetId: read_ledger
+      amount: 0
+    isPuzzleAnswer: 0
+    carryAcrossRooms: 1
+  - factId: chest_tally
+    canShareAsEvidence: 1
+    evidenceTitle: "รอยขีดใต้ฝาหีบศิลา"
+    evidenceAliases: ["หีบศิลา", "รอยใต้ฝาหีบ"]
+    statement: "ใต้ฝาหีบศิลามีรอยขีดนับเป็นกลุ่ม กลุ่มละสี่ขีด ทั้งหมดเจ็ดกลุ่ม"
+    revealedWhen:
+    - type: 0
+      targetId: inspected_chest_r2
+      amount: 0
+    isPuzzleAnswer: 0
+    carryAcrossRooms: 1
+  - factId: watch_manual
+    canShareAsEvidence: 1
+    evidenceTitle: "ตำราช่างนาฬิกา"
+    evidenceAliases: ["ตำราช่าง", "ตำรานาฬิกา"]
+    statement: "ตำราช่างนาฬิกาบนตู้หนังสือเขียนว่า 'นาฬิกาพกที่ไขด้วยมือผู้ให้สัญญา จะเดินต่อแม้ทุกเรือนจะหยุด'"
+    revealedWhen:
+    - type: 0
+      targetId: inspected_shelf_a
+      amount: 0
+    isPuzzleAnswer: 0
+    carryAcrossRooms: 1
+  - factId: meaning_of_tomorrow
+    canShareAsEvidence: 1
+    evidenceTitle: "คำตอบที่เซนะยอมรับ"
+    evidenceAliases: ["คำตอบของเซนะ"]
+    statement: "เซนะยอมรับคำตอบแล้ว สิ่งที่ทุกคนรอคอยคือวันที่ไม่เคยมาถึง เพราะทันทีที่มาถึง มันก็กลายเป็น 'วันนี้'"
+    revealedWhen:
+    - type: 0
+      targetId: sena_passed
+      amount: 0
+    isPuzzleAnswer: 0
+    carryAcrossRooms: 1
+  - factId: clockwork_code
+    statement: "แผงเฟืองต้องตั้งเป็น 0301 คือหนึ่งนาทีหลังตีสาม เวลาที่คืนนี้ไม่เคยไปถึง"
+    revealedWhen:
+    - type: 0
+      targetId: inspected_clockwork
+      amount: 0
+    isPuzzleAnswer: 1
+    protectedTerms:
+    - "0301"
+    - "03:01"
+    - "3:01"
   steps:
   - stepId: meet_sena
     summary: "คุยกับเซนะที่ขวางประตูอยู่ เพื่อฟังว่านางต้องการอะไร"
@@ -184,12 +245,53 @@ MonoBehaviour:
     vagueHint: "ลองคิดถึงสิ่งที่เรารอคอยอยู่ทุกวันดูสิ"
     normalHint: "มันไม่ใช่สิ่งของหรอก... เป็นเรื่องของเวลา"
     explicitHint: "เป็น 'วัน' ที่เรารอ แต่ไปไม่ถึงสักที เพราะพอข้ามเที่ยงคืน มันก็กลายเป็น 'วันนี้' ไปแล้ว"
+  - stepId: read_clockwork
+    summary: "อ่านป้ายใต้แผงเฟืองบนผนังขวาบน"
+    interactionId: inspect_clockwork
+    availableWhen: []
+    completedWhen:
+    - type: 0
+      targetId: inspected_clockwork
+      amount: 0
+    vagueHint: "แผงเฟืองบนผนังดูเหมือนยังขยับอยู่นิดหน่อย"
+    normalHint: "แผงเฟืองบนผนังดูเหมือนยังขยับอยู่นิดหน่อย"
+    explicitHint: "ใต้แผงเฟืองมีป้ายเขียนอะไรไว้ ลองอ่านดู"
+    nudgeHint: "ผนังห้องนี้มีของแปลกๆ ฝังอยู่นะ"
+    solutionHint: "ไปอ่านป้ายใต้แผงเฟืองบนผนังขวาบน"
+    branchId: B
+    topicTerms: ["แผงเฟือง", "เฟือง", "clockwork"]
+    requiredEvidence: []
+  - stepId: set_clockwork
+    summary: "ตั้งเวลาบนแผงเฟืองเป็นเวลาที่ยังมาไม่ถึง"
+    interactionId: set_clockwork
+    availableWhen:
+    - type: 0
+      targetId: inspected_clockwork
+      amount: 0
+    - type: 14
+      targetId: wall_clock_three
+      amount: 0
+    completedWhen:
+    - type: 0
+      targetId: clockwork_set
+      amount: 0
+    vagueHint: "แผงเฟืองบนผนังมีช่องให้ตั้งค่าอะไรบางอย่าง"
+    normalHint: "นาฬิกาที่ห้องทำงานหยุดที่ตีสาม ...แผงนี้นับสิ่งที่ยังมาไม่ถึง"
+    explicitHint: "เวลาที่ยังมาไม่ถึง คือเวลาหลังจากที่ทุกเรือนหยุด"
+    nudgeHint: "ที่นี่มีเรื่องของเวลาเต็มไปหมด"
+    solutionHint: "ตั้งเป็น 0301"
+    branchId: B
+    topicTerms: ["ช่องตั้งเวลา", "ตั้งเวลา", "แผงเฟือง", "เฟือง", "clockwork"]
+    requiredEvidence: [clockwork_wall, wall_clock_three]
   - stepId: open_gate
     summary: "สำรวจประตูดวงดาวเพื่อออกไปห้องถัดไป"
     interactionId: unlock_celestial_door
     availableWhen:
     - type: 0
       targetId: sena_passed
+      amount: 0
+    - type: 0
+      targetId: clockwork_set
       amount: 0
     completedWhen:
     - type: 0
@@ -198,3 +300,8 @@ MonoBehaviour:
     vagueHint: "นางไปแล้ว... ไม่มีอะไรขวางเราแล้วนะ"
     normalHint: "ทางข้างหน้าน่าจะเปิดแล้วล่ะ"
     explicitHint: "ลองไปดูที่ประตูดวงดาวสิ"
+    nudgeHint: "ทางออกเหมือนจะอยู่ไม่ไกลแล้วนะ"
+    solutionHint: "ประตูดวงดาวเปิดได้แล้ว เดินผ่านไปได้เลย"
+    branchId: exit
+    topicTerms: ["ประตูดวงดาว", "ประตู", "gate"]
+    requiredEvidence: []

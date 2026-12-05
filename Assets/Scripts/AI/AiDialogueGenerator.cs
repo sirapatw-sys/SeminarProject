@@ -729,6 +729,30 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
         return null;
     }
 
+    /// <summary>
+    /// The situation behind a bought hint, for tone only: how much the player
+    /// paid for, how often they failed here, and how the NPC feels. No item,
+    /// fact, place or step name goes in, so it can add nothing to the hint.
+    /// </summary>
+    public static string HintSituationLines(NpcKnowledgeContext knowledge)
+    {
+        var lines = new StringBuilder();
+        if (knowledge == null || !knowledge.RequestedTier.HasValue) return string.Empty;
+        string[] tierNames = { "ใบ้กว้างๆ", "บอกทิศทาง", "บอกว่าอะไรต่อกัน", "บอกวิธีทำ", "เฉลยขั้นนี้" };
+        lines.AppendLine("ผู้เล่นขอคำใบ้ระดับ: " + tierNames[(int)knowledge.RequestedTier.Value]);
+        GameState state = GameState.Instance;
+        PuzzleStep step = knowledge.HintTarget;
+        int failed = state != null && step != null && !string.IsNullOrWhiteSpace(step.interactionId)
+            ? state.GetCounter(CounterIds.Attempts(step.interactionId)) : 0;
+        if (failed > 0) lines.AppendLine("ผู้เล่นลองผิดที่จุดนี้มาแล้ว " + failed + " ครั้ง ให้น้ำเสียงเห็นใจหรือให้กำลังใจตามบุคลิก");
+        if (state != null && knowledge.Npc != null && knowledge.Npc.emotionHintCaps != null)
+            foreach (var cap in knowledge.Npc.emotionHintCaps)
+                if (cap != null && state.HasNpcEmotion(knowledge.NpcId, cap.emotionId))
+                    lines.AppendLine("อารมณ์ตอนนี้ " + cap.emotionId + " = " +
+                        Mathf.RoundToInt(state.GetNpcEmotion(knowledge.NpcId, cap.emotionId)) + "/100");
+        return lines.ToString();
+    }
+
     public static bool ContainsAnyNegative(string text)
     {
         return PlayerIntentClassifier.IsHostile(text);
@@ -780,6 +804,8 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
             hintPrompt.AppendLine("น้ำเสียงตามความสัมพันธ์: " + knowledge.Tone);
             hintPrompt.AppendLine("ระดับที่อนุญาต: " + knowledge.AllowedHintLevel);
             hintPrompt.AppendLine("ข้อมูลคำใบ้ที่ล็อกไว้: " + authoredHint.reply);
+            if (knowledge.RequestedTier.HasValue)
+                hintPrompt.Append(HintSituationLines(knowledge));
             hintPrompt.AppendLine(NpcReplyPolicy.HintStyleContract);
             hintPrompt.AppendLine("ผู้เล่นพูดว่า: " + playerMessage);
             return hintPrompt.ToString();
@@ -1172,10 +1198,12 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
                "\"referencedFactIds\":{\"type\":\"array\"," +
                "\"items\":{\"type\":\"string\"}}," +
                "\"emotion\":{\"type\":\"string\"}," +
+               "\"gesture\":{\"type\":\"string\"}," +
+               "\"intensity\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}," +
                "\"playerTone\":{\"type\":\"string\",\"enum\":[\"hostile\",\"cold\",\"neutral\",\"friendly\",\"kind\"]}" +
                (actions ? ",\"actionQuote\":{\"type\":\"string\"},\"companionAction\":{\"type\":\"string\",\"enum\":[" + enumValues + "]}" : "") + worldSchema + "}," +
                "\"required\":[\"reply\",\"relationshipDelta\"," +
-               "\"referencedFactIds\",\"emotion\",\"playerTone\"" + (actions ? ",\"actionQuote\",\"companionAction\"" : "") +
+               "\"referencedFactIds\",\"emotion\",\"gesture\",\"intensity\",\"playerTone\"" + (actions ? ",\"actionQuote\",\"companionAction\"" : "") +
                (worldSchema.Length > 0 ? ",\"worldIntent\"" : "") + "]," +
                "\"additionalProperties\":false}";
     }
@@ -1183,7 +1211,7 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
     /// <summary>The system instruction for chat-completions providers, which get no schema.</summary>
     public static string CompatibleReplyFormat(IList<string> actionIds)
     {
-        string format = "Return only JSON with reply, relationshipDelta (-15 to 10), referencedFactIds (array of canon fact ids you used) and emotion (one of the listed emotion ids, or an empty string) and playerTone (hostile, cold, neutral, friendly or kind)";
+        string format = "Return only JSON with reply, relationshipDelta (-15 to 10), referencedFactIds (array of canon fact ids you used) and emotion (one of the listed emotion ids, or an empty string) and gesture (one of the listed gesture ids, or an empty string) and intensity (1 subtle, 2 normal, 3 strong, or 0) and playerTone (hostile, cold, neutral, friendly or kind)";
         if (actionIds != null && actionIds.Count > 0)
             format += " and companionAction (exactly one of: " + string.Join(", ", actionIds) + ")" +
                 " and actionQuote (the player's exact words that ask for that action, or an empty string)";
@@ -1291,6 +1319,12 @@ public class GeneratedChatReply
 
     /// <summary>Optional face for the emotion box; empty when none.</summary>
     public string emotion;
+
+    /// <summary>Optional gesture id from the NPC's list; empty when none. Checked before use.</summary>
+    public string gesture;
+
+    /// <summary>How strong the gesture is: 1 subtle, 2 normal, 3 strong (0 = not given).</summary>
+    public int intensity;
 
     /// <summary>
     /// How the AI read the player's message: hostile, cold, neutral,

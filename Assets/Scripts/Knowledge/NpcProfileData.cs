@@ -14,6 +14,9 @@ namespace MysteryGame.Knowledge
         [TextArea(2, 5)] public string reply;
         [TextArea(2, 5)] public string repeatReply;
         [Range(-15, 10)] public int relationshipDelta;
+
+        [Tooltip("Run once, the first time this evidence is shown (e.g. a flag that unlocks a secret).")]
+        public List<ActionCommand> actions = new List<ActionCommand>();
     }
 
     /// <summary>A fact this NPC only learns once something happens.</summary>
@@ -84,6 +87,52 @@ namespace MysteryGame.Knowledge
         public string meaning;
 
         public Sprite sprite;
+
+        [Tooltip("Other ids that mean this face (Stelle's shock = surprised).")]
+        public List<string> aliases = new List<string>();
+
+        public bool Matches(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return false;
+            id = id.Trim();
+            if (string.Equals(emotionId, id, StringComparison.OrdinalIgnoreCase)) return true;
+            if (aliases != null)
+                foreach (string alias in aliases)
+                    if (string.Equals(alias, id, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+    }
+
+    /// <summary>Body movements an NPC can make while talking. New kinds go at the end only.</summary>
+    public enum GestureKind
+    {
+        None,
+        Nod,
+        ShakeHead,
+        Shrug,
+        CrossArms,
+        Point,
+        StepBack,
+        Hop,
+        LookAway,
+    }
+
+    [Serializable]
+    public class GestureCue
+    {
+        [Tooltip("Id the AI may send in its gesture field.")]
+        public string gestureId;
+        public GestureKind kind;
+        [Range(0.2f, 2f)] public float strength = 1f;
+    }
+
+    /// <summary>The face and movement an NPC shows when the player speaks in a tone.</summary>
+    [Serializable]
+    public class ToneReaction
+    {
+        public PlayerTone tone;
+        public string emotionId;
+        public string gestureId;
     }
 
     /// <summary>
@@ -152,6 +201,21 @@ namespace MysteryGame.Knowledge
     }
 
     /// <summary>
+    /// While an emotion is above a value, the NPC will not go past a tier
+    /// (a terrified Stelle only manages a nudge, however close you are).
+    /// </summary>
+    [Serializable]
+    public class EmotionHintCap
+    {
+        public string emotionId;
+
+        [Range(0f, 100f)]
+        public float above = 70f;
+
+        public HintTier maxTier = HintTier.Nudge;
+    }
+
+    /// <summary>
     /// Who an NPC is, what they know, and what they are never allowed to say.
     /// </summary>
     [CreateAssetMenu(
@@ -194,6 +258,58 @@ namespace MysteryGame.Knowledge
 
         public List<EmotionPortrait> emotions = new List<EmotionPortrait>();
 
+        [Tooltip("Gestures this NPC uses; empty = the standard set (nod, shake_head, shrug, cross_arms, point, step_back, hop, look_away).")]
+        public List<GestureCue> gestures = new List<GestureCue>();
+
+        [Tooltip("How the NPC reacts the moment the player sends a message; empty = the standard reactions.")]
+        public List<ToneReaction> toneReactions = new List<ToneReaction>();
+
+        public static readonly IReadOnlyList<GestureCue> StandardGestures = new[]
+        {
+            new GestureCue { gestureId = "nod", kind = GestureKind.Nod },
+            new GestureCue { gestureId = "shake_head", kind = GestureKind.ShakeHead },
+            new GestureCue { gestureId = "shrug", kind = GestureKind.Shrug },
+            new GestureCue { gestureId = "cross_arms", kind = GestureKind.CrossArms },
+            new GestureCue { gestureId = "point", kind = GestureKind.Point },
+            new GestureCue { gestureId = "step_back", kind = GestureKind.StepBack },
+            new GestureCue { gestureId = "hop", kind = GestureKind.Hop },
+            new GestureCue { gestureId = "look_away", kind = GestureKind.LookAway },
+        };
+
+        public static readonly IReadOnlyList<ToneReaction> StandardToneReactions = new[]
+        {
+            new ToneReaction { tone = PlayerTone.Neutral, emotionId = "neutral", gestureId = "nod" },
+            new ToneReaction { tone = PlayerTone.Hostile, emotionId = "angry", gestureId = "step_back" },
+            new ToneReaction { tone = PlayerTone.Cold, emotionId = "sad", gestureId = "look_away" },
+            new ToneReaction { tone = PlayerTone.Friendly, emotionId = "happy", gestureId = "nod" },
+            new ToneReaction { tone = PlayerTone.Kind, emotionId = "embarrassed", gestureId = "look_away" },
+        };
+
+        public IReadOnlyList<GestureCue> Gestures
+        {
+            get { return gestures != null && gestures.Count > 0 ? (IReadOnlyList<GestureCue>)gestures : StandardGestures; }
+        }
+
+        /// <summary>The gesture with this id, or null when the NPC has none by that name.</summary>
+        public GestureCue FindGesture(string gestureId)
+        {
+            if (string.IsNullOrWhiteSpace(gestureId)) return null;
+            foreach (GestureCue cue in Gestures)
+                if (cue != null && string.Equals(cue.gestureId, gestureId.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return cue;
+            return null;
+        }
+
+        public ToneReaction ReactionFor(PlayerTone tone)
+        {
+            if (toneReactions != null)
+                foreach (ToneReaction reaction in toneReactions)
+                    if (reaction != null && reaction.tone == tone) return reaction;
+            foreach (ToneReaction reaction in StandardToneReactions)
+                if (reaction.tone == tone) return reaction;
+            return null;
+        }
+
         [Header("Backstory & secrets")]
         [Tooltip("Things she tells freely when asked about herself.")]
         public List<PersonalFact> backstory = new List<PersonalFact>();
@@ -231,6 +347,9 @@ namespace MysteryGame.Knowledge
 
         public List<RelationshipTone> tones = new List<RelationshipTone>();
 
+        [Tooltip("Emotion states that cap how far this NPC goes with a requested hint.")]
+        public List<EmotionHintCap> emotionHintCaps = new List<EmotionHintCap>();
+
         [Header("Offline replies (no API key / AI failed)")]
         public List<FallbackReplyRule> fallbackReplies = new List<FallbackReplyRule>();
 
@@ -265,6 +384,14 @@ namespace MysteryGame.Knowledge
             var room = state != null ? KnowledgeLibrary.GetRoom(state.GetCurrentScene()) : null;
             if (room != null && EvidenceSharing.HasBeenShared(
                     state, npcId, room.roomId, factId))
+            {
+                return true;
+            }
+
+            // Evidence carried from another room is keyed by its own room.
+            CaseEntry carried;
+            if (state != null && CaseFile.TryFind(factId, out carried) && carried.Room != room &&
+                EvidenceSharing.HasBeenShared(state, npcId, carried.Room.roomId, factId))
             {
                 return true;
             }
@@ -339,9 +466,7 @@ namespace MysteryGame.Knowledge
 
             foreach (EmotionPortrait emotion in emotions)
             {
-                if (emotion != null && emotion.sprite != null &&
-                    string.Equals(emotion.emotionId, emotionId.Trim(),
-                                  StringComparison.OrdinalIgnoreCase))
+                if (emotion != null && emotion.sprite != null && emotion.Matches(emotionId))
                 {
                     return emotion;
                 }

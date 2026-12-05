@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36255b07bb73faf4fae200dd065a6dad, type: 3}
+  m_Name: Drawer_R4_Data
+  m_EditorClassIdentifier:
+  interactionId: open_drawer_r4
+  displayName: "ลิ้นชัก"
+  interactionMessage: "แม่กุญแจหลุดออกง่ายๆ ราวกับรู้ว่าคุณจะกลับมา ในลิ้นชักมีนาฬิกาพกเรือนหนึ่ง\nฝาด้านในสลักว่า 'อ. เวลส์' และเข็มวินาทียังเดินอยู่ ...เรือนเดียวในบ้านนี้ที่ไม่เคยหยุด"
+  failureMessage: ""
+  repeatable: 0
+  alreadyCompletedMessage: ""
+  conditions: []
+  actions:
+  - type: 0
+    targetId: found_pocket_watch
+    amount: 0
+    text: 
+  - type: 2
+    targetId: pocket_watch
+    amount: 0
+    text: 
+  - type: 5
+    targetId: 
+    amount: 0
+    text: "Found Arthur Wells' pocket watch in Room04"
+  popupItemId: pocket_watch
+  popupItemName: "นาฬิกาพก"
+  popupItemDescription: "นาฬิกาพกของ อ. เวลส์ เข็มวินาทียังเดินอยู่"

@@ -310,6 +310,7 @@ namespace MysteryGame.Tests
             State.SetFlag("music_box_needs_key");
             State.SetFlag("found_winding_key");
             State.SetFlag("ghost_lullaby_played");
+            State.SetFlag("opened_toy_chest"); State.SetFlag("stelle_sang_verse"); State.SetFlag("lullaby_finished");
             Assert.That(LoadEvent("Stelle_Hurt_Event").CanTrigger(State), Is.True);
             Assert.That(LoadEvent("Stelle_Relief_Event").CanTrigger(State), Is.False);
 
@@ -366,13 +367,13 @@ namespace MysteryGame.Tests
         [Test]
         public void EveryNpcCanCallThePlayerOverAboutATopicOfItsOwn()
         {
-            string[] scenes = { "Room01", "Room02", "Room03" };
+            string[] scenes = { "Room01", "Room02", "Room03", "Room04" };
             var homes = new Dictionary<string, string[]>
             {
                 { "Alice", scenes },
                 { "Sena", new[] { "Room02" } },
-                { "Rina", new[] { "Room03" } },
-                { "Stelle", new[] { "Room03" } },
+                { "Rina", new[] { "Room03", "Room04" } },
+                { "Stelle", new[] { "Room03", "Room04" } },
             };
 
             foreach (KeyValuePair<string, string[]> npc in homes)

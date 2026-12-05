@@ -60,6 +60,7 @@ namespace MysteryGame.Tests
         public void UnlockedSecretStillRequiresCanonButNormalFeelingsRemainFree()
         {
             State.SetRelationship("Alice", 70);
+            State.SetFlag("alice_brother_unlocked");   // story v2: photo or the brother event
             var context = Build("Alice", "Room01", false);
             var secret = context.ShareablePersonalFacts.Single(f => f.factId == "alice_brother");
             Assert.That(Accepts(context, "ฉันมีน้องชาย"), Is.False);
@@ -201,6 +202,8 @@ namespace MysteryGame.Tests
         {
             State.SetCurrentScene("Room01"); State.SetFlag("inspected_painting"); State.SetFlag("found_note");
             State.SetFlag("drawer_opened"); State.AddItem("key"); State.SetRelationship("Alice", 70);
+            State.SetFlag("saw_door_chain"); State.SetFlag("counted_tally");
+            State.SetFlag("inspected_wall_clock"); State.SetFlag("door_chain_open");
             if (doorOpen) State.SetFlag("door_unlocked");
             Assert.That(Build("Alice", "Room01").CurrentStep?.stepId, Is.EqualTo(doorOpen ? null : "unlock_door"));
             EvidenceShareResult result;

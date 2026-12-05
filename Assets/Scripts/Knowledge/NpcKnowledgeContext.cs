@@ -38,6 +38,8 @@ namespace MysteryGame.Knowledge
 
         public readonly List<RoomFact> KnownFacts = new List<RoomFact>();
         public readonly List<RoomFact> WithheldFacts = new List<RoomFact>();
+        // Known facts that came from an earlier room's case file (also in KnownFacts).
+        public readonly List<RoomFact> CaseFacts = new List<RoomFact>();
         // Deterministic activity state, separate from room clues and hint rights.
         public readonly List<RoomFact> CompanionFacts = new List<RoomFact>();
         public readonly List<string> CompanionTerms = new List<string>();
@@ -65,6 +67,16 @@ namespace MysteryGame.Knowledge
         public PuzzleStep CurrentStep;
         public int CompletedSteps;
         public int TotalSteps;
+
+        // Set only for an explicit tiered hint request (the hint button);
+        // a typed "any hints?" keeps the single-step legacy path.
+        public HintRequest Request;
+        public readonly List<PuzzleStep> OpenSteps = new List<PuzzleStep>();
+        public PuzzleStep HintTarget;
+        public readonly List<string> HintReasons = new List<string>();
+        public HintTier? RequestedTier;
+        public int HintCost;
+        public string HintBlockedReason;
 
         public HintLevel AllowedHintLevel = HintLevel.None;
         public string DeterministicHint = string.Empty;
@@ -165,9 +177,17 @@ namespace MysteryGame.Knowledge
                     continue;
                 }
 
-                string text = turn.Text.Length > HistoryTurnCharLimit
-                    ? turn.Text.Substring(0, HistoryTurnCharLimit) + "…"
-                    : turn.Text;
+                // Saves from before face tags were stripped at the source may
+                // still hold "[Stelle:cry]": never echo one to the model.
+                string clean = FaceTags.Remove(turn.Text, out _);
+                if (string.IsNullOrWhiteSpace(clean))
+                {
+                    continue;
+                }
+
+                string text = clean.Length > HistoryTurnCharLimit
+                    ? clean.Substring(0, HistoryTurnCharLimit) + "…"
+                    : clean;
                 if (used + text.Length > charBudget)
                 {
                     break;
@@ -283,6 +303,14 @@ namespace MysteryGame.Knowledge
                 sb.AppendLine("ใส่ emotion เป็นหนึ่งในรายการนี้เฉพาะเมื่อบริบททำให้ตัวละครแสดงอารมณ์ออกมาจริงๆ ถ้าไม่มีให้ส่งเป็นสตริงว่าง");
                 sb.AppendLine();
             }
+
+            sb.AppendLine("--- ท่าทาง (ช่อง gesture) ---");
+            var gestureIds = new List<string>();
+            foreach (GestureCue cue in Npc.Gestures)
+                if (cue != null && !string.IsNullOrWhiteSpace(cue.gestureId)) gestureIds.Add(cue.gestureId);
+            sb.AppendLine(string.Join(", ", gestureIds));
+            sb.AppendLine("ใส่ gesture เป็นหนึ่งในรายการนี้ที่เข้ากับคำตอบ หรือสตริงว่าง และ intensity 1 (เบา) ถึง 3 (ชัด)");
+            sb.AppendLine();
 
             return sb.ToString();
         }

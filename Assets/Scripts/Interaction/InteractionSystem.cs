@@ -74,6 +74,12 @@ public class InteractionSystem : MonoBehaviour
         if (data.inputPuzzle != null && !data.inputPuzzle.TrySolve(state, answer))
         {
             responseMessage = data.inputPuzzle.failureMessage;
+            // A wrong answer (not a puzzle that was already solved) is what
+            // the hint selector reads as "the player is stuck here".
+            if (!string.IsNullOrWhiteSpace(data.interactionId) &&
+                !string.IsNullOrWhiteSpace(answer) &&
+                !state.HasFlag(data.inputPuzzle.solvedFlag))
+                state.AddCounter(CounterIds.Attempts(data.interactionId), 1);
             Publish(data, false, actorNpcId);
             return false;
         }

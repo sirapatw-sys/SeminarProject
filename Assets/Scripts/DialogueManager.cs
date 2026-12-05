@@ -10,6 +10,15 @@ public class DialogueManager : MonoBehaviour
 {
     public static DialogueManager Instance { get; private set; }
 
+    /// <summary>Who worded the last typed reply: provider, hint, authored, companion or fallback (diagnostics).</summary>
+    public static string LastReplyRoute { get; private set; }
+
+    /// <summary>Why the model's last reply was rejected, or null (diagnostics).</summary>
+    public static string LastPolicyReason { get; private set; }
+
+    /// <summary>What the player last typed in this talk, for the debug overlay.</summary>
+    public string LastTypedMessage { get { return lastTypedMessage; } }
+
     public static bool IsDialogueOpen
     {
         get
@@ -50,6 +59,7 @@ public class DialogueManager : MonoBehaviour
     private const float TalkBobPixels = 6f;
     private TMP_InputField chatInput;
     private Button sendButton;
+    private Button hintButton;
     private Button closeButton;
     private GameObject chatComposerObject;
     private bool chatRequestInProgress;
@@ -62,6 +72,9 @@ public class DialogueManager : MonoBehaviour
     private int chatRequestSerial;
     private float chatRequestDeadline;
     private string pendingPlayerMessage;
+    // The last thing the player typed, used as the topic when they press
+    // the hint button ("how do I open this chain?" then 💡).
+    private string lastTypedMessage = string.Empty;
     private float chatTraceStartedAt;
     private string chatTraceRequest;
     internal MysteryGame.Companions.PendingCompanionHelp PendingCompanionHelp;
@@ -119,6 +132,67 @@ public class DialogueManager : MonoBehaviour
             KnowledgeLibrary.GetNpc(activeNpcId) != null; }
     }
 
+    public string ActiveSpeakerName { get { return activeSpeakerName; } }
+    public string ActiveSpeakerId { get { return activeNpcId; } }
+    public bool IsChatRequestInProgress { get { return chatRequestInProgress; } }
+
+    /// <summary>The hint button can be used: a talk with a known NPC, nothing pending.</summary>
+    public bool CanRequestHint
+    {
+        get { return CanShareEvidence && KnowledgeLibrary.GetRoom(GameState.Instance.GetCurrentScene()) != null; }
+    }
+
+    /// <summary>What the current NPC offers for the step the context points at.</summary>
+    public HintOffer PreviewHintOffer(out PuzzleStep target)
+    {
+        target = null;
+        GameState state = GameState.Instance;
+        if (!CanRequestHint || state == null) return default(HintOffer);
+        return HintTierPolicy.OfferFor(activeNpcId, state.GetCurrentScene(), state, lastTypedMessage, out target);
+    }
+
+    /// <summary>
+    /// Asks the current NPC for a hint of this tier. Returns null when the
+    /// request started, else why it did not (nothing is charged then).
+    /// Tokens are taken in CompleteTypedReply, once a hint was really shown.
+    /// </summary>
+    public string TryRequestTieredHint(HintTier tier)
+    {
+        if (!CanRequestHint || chatInput == null) return "ตอนนี้ขอคำใบ้ไม่ได้";
+        GameState state = GameState.Instance;
+        PuzzleStep target;
+        HintOffer offer = PreviewHintOffer(out target);
+        if (target == null) return "ตอนนี้ไม่มีขั้นที่ต้องใบ้แล้ว";
+        if (!offer.Allows(tier)) return RefuseHint(target, tier, "above_cap", "ตัวละครนี้ยังไม่ยอมบอกละเอียดขนาดนั้น");
+        if (!HintWallet.CanAfford(state, offer.CostOf(tier)))
+            return RefuseHint(target, tier, "no_tokens", "token ไม่พอ ซื้อเพิ่มได้ที่ร้านค้า");
+
+        HintRequestScope.Begin(activeNpcId, new HintRequest { Tier = tier, Message = lastTypedMessage });
+        chatInput.text = "(ขอคำใบ้: " + HintTierLabel(tier) + ")";
+        // A started request bumps the serial; an offline or authored reply
+        // may already have completed (and charged) by the time this returns.
+        int serialBefore = chatRequestSerial;
+        SendTypedMessage();
+        if (chatRequestSerial == serialBefore)
+        {
+            HintRequestScope.End();
+            return "ตอนนี้ขอคำใบ้ไม่ได้";
+        }
+        return null;
+    }
+
+    public static string HintTierLabel(HintTier tier)
+    {
+        switch (tier)
+        {
+            case HintTier.Nudge: return "ใบ้กว้างๆ";
+            case HintTier.Direction: return "บอกทิศทาง";
+            case HintTier.Link: return "บอกว่าอะไรต่อกัน";
+            case HintTier.Method: return "บอกวิธีทำ";
+            default: return "เฉลยขั้นนี้";
+        }
+    }
+
     public bool TryShareEvidence(string factId)
     {
         if (!CanShareEvidence) return false;
@@ -131,13 +205,17 @@ public class DialogueManager : MonoBehaviour
         choicePanel.SetActive(false);
         showingChoiceResponse = false;
         ShowSpeaker(activeNpcId);
-        HideEmotion();
+        // A reaction's face tag ([Stelle:cry]) arrives as result.Emotion; the
+        // reply text itself is already clean.
+        string shownReply = result.Reply ?? string.Empty;
+        if (string.IsNullOrEmpty(result.Emotion)) HideEmotion();
+        else ShowEmotion(activeNpcId, result.Emotion);
         // Preserve ordinary greeting choices; the next button resumes them.
-        dialogueLines = new[] { result.Reply };
+        dialogueLines = new[] { shownReply };
         currentLine = 0;
-        activeDialogueContext = result.Reply;
-        SetDialogueText(EscapeRichText(result.Reply) + InsightFor(0, closenessBefore));
-        AnimateSpeakerForText(result.Reply);
+        activeDialogueContext = shownReply;
+        SetDialogueText(EscapeRichText(shownReply) + InsightFor(0, closenessBefore));
+        AnimateSpeakerForText(shownReply);
         continueButton.gameObject.SetActive(activeChoices != null && activeChoices.Count > 0);
         SfxPlayer.Play(SfxPlayer.Cue.Talk);
         if (evidencePicker != null) evidencePicker.RefreshAvailability();
@@ -181,6 +259,8 @@ public class DialogueManager : MonoBehaviour
         if (IsDialogueOpen && !AiSettingsPanel.HoldsKeyboard &&
             Input.GetKeyDown(KeyCode.Escape))
         {
+            // The hint panel and shop close themselves on Escape.
+            if (HintRequestPanel.IsOpen || HintShopUI.IsOpen) return;
             if (evidencePicker != null && evidencePicker.IsOpen)
             {
                 evidencePicker.Close();
@@ -749,6 +829,12 @@ public class DialogueManager : MonoBehaviour
                 : null;
         }
 
+        // An AI-written event line may put a face mid-line or twice: never
+        // show one; use it when the line had no leading face.
+        string laterEmotion;
+        text = FaceTags.Remove(text, out laterEmotion);
+        if (string.IsNullOrEmpty(emotionId)) emotionId = laterEmotion;
+
         ShowSpeaker(speakerId);
         if (string.IsNullOrEmpty(emotionId))
         {
@@ -785,6 +871,12 @@ public class DialogueManager : MonoBehaviour
             speakerPortraitImage.sprite = profile.portrait;
             speakerPortraitImage.gameObject.SetActive(true);
         }
+    }
+
+    /// <summary>See <see cref="FaceTags.Remove"/>.</summary>
+    public static string RemoveFaceTags(string text, out string emotion)
+    {
+        return FaceTags.Remove(text, out emotion);
     }
 
     /// <summary>Line text for logs and prompts: [Who] becomes "Who: ", faces vanish.</summary>
@@ -851,7 +943,7 @@ public class DialogueManager : MonoBehaviour
         inputRect.anchorMin = Vector2.zero;
         inputRect.anchorMax = Vector2.one;
         inputRect.offsetMin = new Vector2(18f, 6f);
-        inputRect.offsetMax = new Vector2(-344f, -6f); // room for the mic, หลักฐาน and ส่ง
+        inputRect.offsetMax = new Vector2(-410f, -6f); // room for ใบ้, the mic, หลักฐาน and ส่ง
 
         TMP_Text inputText = CreateInputText(
             inputObject.transform,
@@ -874,6 +966,7 @@ public class DialogueManager : MonoBehaviour
         chatInput.characterLimit = 400;
         chatInput.lineType = TMP_InputField.LineType.SingleLine;
         chatInput.onEndEdit.AddListener(HandleChatEndEdit);
+        chatInput.onValueChanged.AddListener(HandleChatTyping);
 
         sendButton = CreateRuntimeButton(
             composer.transform,
@@ -896,6 +989,15 @@ public class DialogueManager : MonoBehaviour
         evidencePicker = composer.AddComponent<EvidencePickerUI>();
         evidencePicker.Configure(this, composer.transform, dialoguePanel.transform, nameText.font);
         composer.AddComponent<VoiceInputButton>().Configure(this, composer.transform, chatInput, nameText.font);
+
+        hintButton = CreateRuntimeButton(composer.transform, "HintButton", "ใบ้", new Color(0.55f, 0.42f, 0.16f));
+        RectTransform hintRect = hintButton.GetComponent<RectTransform>();
+        hintRect.anchorMin = new Vector2(1f, 0f);
+        hintRect.anchorMax = new Vector2(1f, 1f);
+        hintRect.pivot = new Vector2(1f, 0.5f);
+        hintRect.anchoredPosition = new Vector2(-342f, 0f);
+        hintRect.sizeDelta = new Vector2(60f, -12f);
+        hintButton.onClick.AddListener(() => HintRequestPanel.Show(this));
     }
 
     private TMP_Text CreateInputText(
@@ -1340,7 +1442,10 @@ public class DialogueManager : MonoBehaviour
         }
 
         chatInput.text = string.Empty;
+        HintRequest activeHint;
+        if (!HintRequestScope.TryGet(activeNpcId, out activeHint)) lastTypedMessage = playerMessage;
         chatRequestInProgress = true;
+        ReactToSentMessage(playerMessage);
         if (evidencePicker != null) evidencePicker.RefreshAvailability();
         chatRequestSerial++;
         chatRequestDeadline = Time.unscaledTime + ChatRequestTimeoutSeconds;
@@ -1415,6 +1520,37 @@ public class DialogueManager : MonoBehaviour
         return actor == null ? string.Empty : MysteryGame.Companions.CompanionWorldCommands.FocusContext(actor, WorldCommandSession);
     }
 
+    private string RefuseHint(PuzzleStep target, HintTier tier, string why, string message)
+    {
+        MysteryGame.Companions.CompanionPlaytestTrace.Record("hint_request", GameState.Instance?.GetCurrentScene(), activeNpcId,
+            target: target != null ? target.stepId : null, request: "T" + (int)tier + "_cost0", outcome: why, route: "refused");
+        return message;
+    }
+
+    /// <summary>The NPC leans in to listen once the player starts typing.</summary>
+    private void HandleChatTyping(string value)
+    {
+        if (string.IsNullOrEmpty(value) || !IsDialogueOpen || chatRequestInProgress) return;
+        NpcExpressionController expression = NpcExpressionController.For(activeNpcId);
+        if (expression != null && expression.Current == NpcExpressionController.Mode.Idle) expression.Listen();
+    }
+
+    /// <summary>
+    /// The instant reaction to a sent message (face and gesture from the
+    /// message's tone), then thinking until the reply arrives.
+    /// </summary>
+    private void ReactToSentMessage(string playerMessage)
+    {
+        PlayerTone tone = PlayerToneClassifier.Read(playerMessage).Tone;
+        NpcProfileData profile = KnowledgeLibrary.GetNpc(activeNpcId);
+        ToneReaction reaction = profile != null ? profile.ReactionFor(tone) : null;
+        if (reaction != null && profile.FindEmotion(reaction.emotionId) != null) ShowEmotion(activeNpcId, reaction.emotionId);
+        NpcExpressionController expression = NpcExpressionController.For(activeNpcId);
+        if (expression == null) return;
+        expression.React(tone);
+        expression.Think();
+    }
+
     private void HandleChatEndEdit(string value)
     {
         if (!string.IsNullOrWhiteSpace(value) &&
@@ -1442,6 +1578,7 @@ public class DialogueManager : MonoBehaviour
         CancelChatOperation();
         if (!IsDialogueOpen)
         {
+            HintRequestScope.End();
             return;
         }
 
@@ -1490,11 +1627,17 @@ public class DialogueManager : MonoBehaviour
             { reply = askBack; companionCommand = askBack; }
             else reply = BuildFallbackReply(playerMessage);
         }
+        // A face tag in the reply ([:shock]) becomes its emotion; it is never
+        // shown, logged in the conversation or fed back to the model.
+        string tagEmotion;
+        reply.reply = FaceTags.Remove(reply.reply, out tagEmotion);
+        if (string.IsNullOrWhiteSpace(reply.emotion) && !string.IsNullOrEmpty(tagEmotion)) reply.emotion = tagEmotion;
+        LastReplyRoute = companionCommand != null ? "companion" : answerReply != null ? "authored" :
+            generated != null ? "provider" : hintReply != null ? "hint" : "fallback";
+        LastPolicyReason = policyReason;
         MysteryGame.Companions.CompanionPlaytestTrace.Record("reply", GameState.Instance?.GetCurrentScene(), activeNpcId,
             request: chatTraceRequest, outcome: string.IsNullOrWhiteSpace(policyReason) ? "completed" : "policy_rejected",
-            route: companionCommand != null ? "companion" : answerReply != null ? "authored" :
-                generated != null ? "provider" : hintReply != null ? "hint" : "fallback",
-            duration: Time.realtimeSinceStartup - chatTraceStartedAt);
+            route: LastReplyRoute, duration: Time.realtimeSinceStartup - chatTraceStartedAt);
         // Offline replies author small gains (+1 to +4), so they count double.
         // The AI's reading and the rules' reading are combined there; a rude
         // or distancing message never raises the relationship.
@@ -1522,6 +1665,19 @@ public class DialogueManager : MonoBehaviour
                 state.AddJournalEntry(reply.hintId, "คำใบ้จาก " + activeSpeakerName,
                     hintReply != null && hintReply.hintId == reply.hintId ? hintReply.reply : reply.reply))
                 JournalUI.NotifyNewEntry();
+            // A bought hint is paid for only now that it is on screen.
+            if (knowledge.RequestedTier.HasValue && !string.IsNullOrWhiteSpace(reply.hintId))
+            {
+                bool charged = HintWallet.TrySpend(state, knowledge.HintCost);
+                if (charged)
+                    HintTierPolicy.RecordGiven(state, knowledge.Room, knowledge.HintTarget, knowledge.RequestedTier.Value);
+                else Debug.LogWarning("Hint shown but the wallet no longer covers it; not charged.");
+                // For the playtest report: which step, tier and why, what it cost, who worded it.
+                MysteryGame.Companions.CompanionPlaytestTrace.Record("hint_request", state.GetCurrentScene(), activeNpcId,
+                    target: knowledge.HintTarget != null ? knowledge.HintTarget.stepId : null,
+                    request: "T" + (int)knowledge.RequestedTier.Value + "_cost" + (charged ? knowledge.HintCost : 0),
+                    outcome: string.Join("+", knowledge.HintReasons), route: LastReplyRoute);
+            }
             state.AddConversationTurn(
                 activeNpcId, ConversationTurn.Player, playerMessage);
             state.AddConversationTurn(activeNpcId, activeNpcId, reply.reply);
@@ -1561,16 +1717,25 @@ public class DialogueManager : MonoBehaviour
             ":</b></color> " + EscapeRichText(reply.reply) +
             insight + serviceNotice);
         AnimateSpeakerForText(reply.reply);
-        if (string.IsNullOrWhiteSpace(reply.emotion))
+        // The reply's own face and gesture when the NPC has them, otherwise
+        // the reaction to how the player spoke.
+        PlayerTone replyTone = PlayerToneClassifier.Read(playerMessage).Tone;
+        string shownEmotion;
+        GestureCue replyGesture;
+        NpcExpressionController.Resolve(KnowledgeLibrary.GetNpc(activeNpcId), reply.emotion, reply.gesture,
+            replyTone, out shownEmotion, out replyGesture);
+        if (string.IsNullOrWhiteSpace(shownEmotion))
         {
             HideEmotion();
         }
         else
         {
-            ShowEmotion(activeNpcId, reply.emotion);
+            ShowEmotion(activeNpcId, shownEmotion);
         }
+        NpcExpressionController.For(activeNpcId)?.Play(reply.emotion, reply.gesture, reply.intensity, replyTone);
 
         DialogueSignals.PublishTypedReply(activeNpcId, playerMessage);
+        HintRequestScope.End();
 
         chatInput.interactable = true;
         sendButton.interactable = true;
@@ -1645,6 +1810,11 @@ public class DialogueManager : MonoBehaviour
         PendingCompanionHelp = null;
         ReadingContext = null;
         WorldCommandSession.Clear();
+        NpcExpressionController.For(activeNpcId)?.Idle();
+        HintRequestScope.End();
+        HintRequestPanel.Close();
+        HintShopUI.Close();
+        lastTypedMessage = string.Empty;
         ConversationVersion++;
         chatRequestSerial++;
         chatRequestInProgress = false;

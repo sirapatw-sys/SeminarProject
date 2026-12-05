@@ -594,6 +594,11 @@ namespace MysteryGame.Tests
                 Assert.That(interactions.TryExecute(AssetDatabase.LoadAssetAtPath<InteractionData>(
                     "Assets/Data/Interactions/Drawer_Data.asset"), out response, "4592"), Is.True);
                 Assert.That(State.HasItem("key"), Is.True);
+                foreach (string name in new[] { "DoorChain", "TallyMarks", "WallClock" })
+                    Assert.That(interactions.TryExecute(AssetDatabase.LoadAssetAtPath<InteractionData>(
+                        "Assets/Data/Interactions/" + name + "_Data.asset"), out response), Is.True, name);
+                Assert.That(interactions.TryExecute(AssetDatabase.LoadAssetAtPath<InteractionData>(
+                    "Assets/Data/Interactions/DoorChainLock_Data.asset"), out response, "703"), Is.True);
                 Assert.That(InteractionSystem.CanExecute(AssetDatabase.LoadAssetAtPath<InteractionData>(
                     "Assets/Data/Interactions/Door_Data.asset"), State, out response), Is.True);
                 var scenario = KnowledgeLibrary.GetRoom("Room01").companionScenario;
