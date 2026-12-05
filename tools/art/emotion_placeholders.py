@@ -42,16 +42,22 @@ def base(npc):
     im = Image.open(os.path.join(PORTRAITS, src)).convert("RGBA")
     if box:
         im = im.crop(box)
-    im = im.resize((SIZE, SIZE), Image.LANCZOS)
-    bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
-    bg.alpha_composite(im)
-    return bg
+    # Keep the portrait's own transparency: the emotion box sits over the
+    # dialogue panel, so a white square would show around the head.
+    return im.resize((SIZE, SIZE), Image.LANCZOS)
 
 
 def tint(im, color, amount):
+    """Colours the character only; the transparent background stays clear."""
     overlay = Image.new("RGBA", im.size, color + (int(255 * amount),))
-    out = im.copy()
-    out.alpha_composite(overlay)
+    out = Image.alpha_composite(im, overlay)
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
+def desaturate(im, factor):
+    out = ImageEnhance.Color(im).enhance(factor)
+    out.putalpha(im.getchannel("A"))
     return out
 
 
@@ -66,7 +72,7 @@ def mark(im, emotion):
                        (cx, cy + r), (cx - r * 0.3, cy + r * 0.3), (cx - r, cy), (cx - r * 0.3, cy - r * 0.3)],
                       fill=(255, 196, 60, 255), outline=ink)
     elif emotion == "sad":
-        im = ImageEnhance.Color(tint(im, (90, 120, 190), 0.18)).enhance(0.7)
+        im = desaturate(tint(im, (90, 120, 190), 0.18), 0.7)
         d = ImageDraw.Draw(im)
         for x in range(40, 200, 30):
             d.line((x, 10, x, 90), fill=(70, 80, 120, 200), width=4)
@@ -107,10 +113,6 @@ def mark(im, emotion):
         for x0 in (150, 330):
             for k in range(3):
                 d.line((x0 + k * 18, 330, x0 + k * 18 + 18, 300), fill=(230, 70, 110, 255), width=6)
-    # every placeholder says so, so nobody mistakes it for final art
-    d = ImageDraw.Draw(im)
-    d.rectangle((0, SIZE - 30, SIZE, SIZE), fill=(0, 0, 0, 150))
-    d.text((10, SIZE - 24), "placeholder: %s" % emotion, fill=(255, 255, 255, 255))
     return im
 
 

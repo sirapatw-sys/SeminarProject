@@ -205,12 +205,17 @@ public class DialogueManager : MonoBehaviour
         choicePanel.SetActive(false);
         showingChoiceResponse = false;
         ShowSpeaker(activeNpcId);
-        HideEmotion();
+        // A reaction may carry a face tag ([Stelle:cry]) after the clue's
+        // statement: show the face, never the tag.
+        string faceEmotion;
+        string shownReply = RemoveFaceTags(result.Reply, out faceEmotion);
+        if (string.IsNullOrEmpty(faceEmotion)) HideEmotion();
+        else ShowEmotion(activeNpcId, faceEmotion);
         // Preserve ordinary greeting choices; the next button resumes them.
-        dialogueLines = new[] { result.Reply };
+        dialogueLines = new[] { shownReply };
         currentLine = 0;
-        activeDialogueContext = result.Reply;
-        SetDialogueText(EscapeRichText(result.Reply) + InsightFor(0, closenessBefore));
+        activeDialogueContext = shownReply;
+        SetDialogueText(EscapeRichText(shownReply) + InsightFor(0, closenessBefore));
         AnimateSpeakerForText(result.Reply);
         continueButton.gameObject.SetActive(activeChoices != null && activeChoices.Count > 0);
         SfxPlayer.Play(SfxPlayer.Cue.Talk);
@@ -861,6 +866,21 @@ public class DialogueManager : MonoBehaviour
             speakerPortraitImage.sprite = profile.portrait;
             speakerPortraitImage.gameObject.SetActive(true);
         }
+    }
+
+    private static readonly Regex FaceTag = new Regex(@"\[[A-Za-z0-9_]*:(?<emo>[A-Za-z0-9_]+)\]\s*");
+
+    /// <summary>
+    /// Removes every [Who:face] / [:face] tag from text shown as one block
+    /// (evidence reactions, chat replies) and returns the first face.
+    /// </summary>
+    public static string RemoveFaceTags(string text, out string emotion)
+    {
+        emotion = null;
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        Match first = FaceTag.Match(text);
+        if (first.Success) emotion = first.Groups["emo"].Value;
+        return FaceTag.Replace(text, string.Empty);
     }
 
     /// <summary>Line text for logs and prompts: [Who] becomes "Who: ", faces vanish.</summary>
@@ -1693,7 +1713,7 @@ public class DialogueManager : MonoBehaviour
             EscapeRichText(playerMessage) +
             "\n\n<color=#E8B950><b>" +
             EscapeRichText(activeSpeakerName) +
-            ":</b></color> " + EscapeRichText(reply.reply) +
+            ":</b></color> " + EscapeRichText(RemoveFaceTags(reply.reply, out _)) +
             insight + serviceNotice);
         AnimateSpeakerForText(reply.reply);
         // The reply's own face and gesture when the NPC has them, otherwise

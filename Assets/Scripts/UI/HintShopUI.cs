@@ -79,7 +79,7 @@ public class HintShopUI : MonoBehaviour
         GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), dim, ScaleMode.StretchToFill);
         float w = Mathf.Min(560f, UiScale.Width - 30f), h = 440f;
         var box = new Rect((UiScale.Width - w) * 0.5f, (UiScale.Height - h) * 0.5f, w, h);
-        GUI.DrawTexture(box, panel, ScaleMode.StretchToFill);
+        ModalGui.DrawPanel(box, panel);
         GUI.Label(new Rect(box.x + 24f, box.y + 16f, w - 48f, 34f), "ร้านคำใบ้", titleStyle);
         GUI.Label(new Rect(box.x + 24f, box.y + 52f, w - 48f, 24f),
             "โหมดทดลอง — ไม่มีการตัดเงินจริง และไม่ขอข้อมูลการชำระเงินใดๆ", noteStyle);

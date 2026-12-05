@@ -98,7 +98,7 @@ namespace MysteryGame.Story
             GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), dim, ScaleMode.StretchToFill);
             float w = Mathf.Min(1100f, UiScale.Width - 30f), h = Mathf.Min(620f, UiScale.Height - 30f);
             var box = new Rect((UiScale.Width - w) * 0.5f, (UiScale.Height - h) * 0.5f, w, h);
-            GUI.DrawTexture(box, panel, ScaleMode.StretchToFill);
+            ModalGui.DrawPanel(box, panel);
             GUI.Label(new Rect(box.x + 20f, box.y + 12f, w - 40f, 36f),
                 string.IsNullOrWhiteSpace(data.title) ? "สรุปความจริง" : data.title, titleStyle);
 

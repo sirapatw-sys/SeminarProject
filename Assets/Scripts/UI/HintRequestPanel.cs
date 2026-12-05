@@ -105,7 +105,7 @@ public class HintRequestPanel : MonoBehaviour
         GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), dim, ScaleMode.StretchToFill);
         float w = Mathf.Min(640f, UiScale.Width - 30f), h = 520f;
         var box = new Rect((UiScale.Width - w) * 0.5f, (UiScale.Height - h) * 0.5f, w, h);
-        GUI.DrawTexture(box, panel, ScaleMode.StretchToFill);
+        ModalGui.DrawPanel(box, panel);
         GUI.Label(new Rect(box.x + 24f, box.y + 14f, w - 48f, 34f), "ขอคำใบ้จาก " + owner.ActiveSpeakerName, titleStyle);
         GUI.Label(new Rect(box.x + 24f, box.y + 50f, w - 48f, 26f), "token ที่มี: " + HintWallet.Balance(state), textStyle);
 

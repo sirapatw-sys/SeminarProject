@@ -253,10 +253,19 @@ public class KeypadLockUI : MonoBehaviour
         // 2. Center Modal Panel. A wrong code shakes the digits only: keys
         // that moved under the mouse could miss the click.
         float shakeOffset = shakeTimer > 0f ? Mathf.Sin(shakeTimer * 50f) * 6f : 0f;
-        float panelWidth = Mathf.Min(420f, UiScale.Width - 30f);
-        float panelHeight = 520f;
+        float panelWidth = Mathf.Min(440f, UiScale.Width - 30f);
+        float textWidth = panelWidth - 40f;
+        // Title and hint wrap, and the panel grows to fit them: a puzzle's
+        // question can run two lines (Room02's clockwork panel).
+        float titleHeight = Mathf.Max(32f, titleStyle.CalcHeight(new GUIContent(lockTitle), textWidth));
+        float hintHeight = string.IsNullOrWhiteSpace(lockHint)
+            ? 0f
+            : Mathf.Max(22f, hintStyle.CalcHeight(new GUIContent(lockHint), textWidth));
+        const float boxHeight = 64f, statusHeight = 40f, keypadHeight = 4 * 50f + 3 * 10f;
+        float panelHeight = 18f + titleHeight + 6f + hintHeight + 14f + boxHeight + statusHeight +
+                            keypadHeight + 16f + 34f + 14f;
         float panelX = (UiScale.Width - panelWidth) * 0.5f;
-        float panelY = (UiScale.Height - panelHeight) * 0.5f;
+        float panelY = Mathf.Max(8f, (UiScale.Height - panelHeight) * 0.5f);
         Rect panelRect = new Rect(panelX, panelY, panelWidth, panelHeight);
 
         // Panel background & gold border
@@ -264,20 +273,19 @@ public class KeypadLockUI : MonoBehaviour
         DrawRectOutline(panelRect, new Color(0.78f, 0.58f, 0.22f, 0.95f), 2);
 
         // Header Title
-        Rect headerRect = new Rect(panelX + 20f, panelY + 18f, panelWidth - 40f, 32f);
+        Rect headerRect = new Rect(panelX + 20f, panelY + 18f, textWidth, titleHeight);
         GUI.Label(headerRect, lockTitle, titleStyle);
 
         // Subtitle / Hint
-        Rect hintRect = new Rect(panelX + 20f, panelY + 50f, panelWidth - 40f, 22f);
+        Rect hintRect = new Rect(panelX + 20f, headerRect.yMax + 6f, textWidth, hintHeight);
         GUI.Label(hintRect, lockHint, hintStyle);
 
         // 3. 4-Digit Display
         float boxWidth = Mathf.Min(54f, (panelWidth - 54f) / targetCode.Length - 14f);
-        float boxHeight = 64f;
         float boxSpacing = 14f;
         float totalBoxWidth = (boxWidth * targetCode.Length) + (boxSpacing * (targetCode.Length - 1));
         float startBoxX = panelX + (panelWidth - totalBoxWidth) * 0.5f + shakeOffset;
-        float boxY = panelY + 84f;
+        float boxY = hintRect.yMax + 14f;
 
         for (int i = 0; i < targetCode.Length; i++)
         {
@@ -292,7 +300,7 @@ public class KeypadLockUI : MonoBehaviour
         // Status Message (if any)
         if (!string.IsNullOrWhiteSpace(statusMessage))
         {
-            Rect sRect = new Rect(panelX + 20f, boxY + boxHeight + 6f, panelWidth - 40f, 22f);
+            Rect sRect = new Rect(panelX + 20f, boxY + boxHeight + 2f, textWidth, statusHeight - 4f);
             statusStyle.normal.textColor = statusColor;
             GUI.Label(sRect, statusMessage, statusStyle);
         }
@@ -303,7 +311,7 @@ public class KeypadLockUI : MonoBehaviour
         float btnGap = 10f;
         float totalKeypadW = (btnW * 3) + (btnGap * 2);
         float startKeypadX = panelX + (panelWidth - totalKeypadW) * 0.5f;
-        float keypadY = panelY + 185f;
+        float keypadY = boxY + boxHeight + statusHeight;
 
         string[,] keys = new string[,]
         {
@@ -397,15 +405,17 @@ public class KeypadLockUI : MonoBehaviour
         {
             alignment = TextAnchor.MiddleCenter,
             fontSize = 19,
-            fontStyle = FontStyle.Bold
+            fontStyle = FontStyle.Bold,
+            wordWrap = true
         };
         titleStyle.normal.textColor = new Color(0.95f, 0.82f, 0.45f);
 
         hintStyle = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleCenter,
-            fontSize = 13,
-            fontStyle = FontStyle.Normal
+            fontSize = 14,
+            fontStyle = FontStyle.Normal,
+            wordWrap = true
         };
         hintStyle.normal.textColor = new Color(0.7f, 0.78f, 0.88f);
 
@@ -442,7 +452,8 @@ public class KeypadLockUI : MonoBehaviour
         {
             alignment = TextAnchor.MiddleCenter,
             fontSize = 13,
-            fontStyle = FontStyle.Bold
+            fontStyle = FontStyle.Bold,
+            wordWrap = true
         };
 
         closeStyle = new GUIStyle(GUI.skin.button)

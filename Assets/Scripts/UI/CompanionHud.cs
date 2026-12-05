@@ -77,11 +77,18 @@ namespace MysteryGame.Companions
                         actor.Mode == CompanionMode.Helping ? " · จับไว้ให้แล้ว" : " · กำลังไปช่วย") : station.title;
                 DrawWorld(middle, text, caption, new Vector2(190f, 32f));
             }
+            // The event "!" sits at 1.2 above the NPC (NpcEventController):
+            // while it shows, everything drawn here goes above it.
+            var events = GetComponent<NpcEventController>();
+            bool eventMark = events != null && events.isActiveAndEnabled && events.HasPendingEvent;
+            Vector2 head = (Vector2)actor.transform.position + Vector2.up * (eventMark ? 1.75f : 1.1f);
             if (actor.HasBubble)
             {
                 float width = Mathf.Min(340f, UiScale.Width - 16f);
                 float height = Mathf.Clamp(bubble.CalcHeight(new GUIContent(actor.Bubble), width), 40f, 112f);
-                DrawWorld((Vector2)actor.transform.position + Vector2.up * 1.1f, actor.Bubble, bubble, new Vector2(width, height));
+                // Bottom edge on the head point, so a tall bubble grows upward
+                // instead of covering the NPC or the "!".
+                DrawWorld(head, actor.Bubble, bubble, new Vector2(width, height), anchorBottom: true);
             }
             bool discoveryVisible = DiscoveryIndicatorVisible;
             if (Event.current.type == EventType.Repaint)
@@ -91,20 +98,21 @@ namespace MysteryGame.Companions
                 discoveryWasVisible = discoveryVisible;
             }
             if (discoveryVisible)
-                DrawWorld((Vector2)actor.transform.position + Vector2.up * 1.1f, "...", discoveryPad, new Vector2(40f, 30f));
+                DrawWorld(head, "...", discoveryPad, new Vector2(40f, 30f));
             else if (!actor.HasBubble && actor.Invitation != null)
-                DrawWorld((Vector2)actor.transform.position + Vector2.up * 1.1f, "?", goldPad, new Vector2(32f, 36f));
+                DrawWorld(head, "?", goldPad, new Vector2(32f, 36f));
             GUI.matrix = previous; GUI.color = previousColor; GUI.enabled = previousEnabled; GUI.depth = previousDepth;
         }
-        private static void DrawWorld(Vector2 point, string text, GUIStyle style, Vector2 size)
+        private static void DrawWorld(Vector2 point, string text, GUIStyle style, Vector2 size, bool anchorBottom = false)
         {
             var camera = Camera.main;
             if (camera == null) return;
             Vector3 pixel = camera.WorldToScreenPoint(point);
             if (pixel.z <= 0f || pixel.x < 0f || pixel.x > Screen.width || pixel.y < 0f || pixel.y > Screen.height) return;
             float x = pixel.x / UiScale.Factor, y = (Screen.height - pixel.y) / UiScale.Factor;
+            float top = anchorBottom ? y - size.y : y - size.y * 0.5f;
             GUI.Box(new Rect(Mathf.Clamp(x - size.x * 0.5f, 4f, Mathf.Max(4f, UiScale.Width - size.x - 4f)),
-                Mathf.Clamp(y - size.y * 0.5f, 4f, Mathf.Max(4f, UiScale.Height - size.y - 4f)), size.x, size.y), text, style);
+                Mathf.Clamp(top, 4f, Mathf.Max(4f, UiScale.Height - size.y - 4f)), size.x, size.y), text, style);
         }
         private void OnDestroy() { foreach (var texture in textures) if (texture != null) Destroy(texture); }
     }
