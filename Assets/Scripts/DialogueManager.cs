@@ -829,6 +829,12 @@ public class DialogueManager : MonoBehaviour
                 : null;
         }
 
+        // An AI-written event line may put a face mid-line or twice: never
+        // show one; use it when the line had no leading face.
+        string laterEmotion;
+        text = FaceTags.Remove(text, out laterEmotion);
+        if (string.IsNullOrEmpty(emotionId)) emotionId = laterEmotion;
+
         ShowSpeaker(speakerId);
         if (string.IsNullOrEmpty(emotionId))
         {
