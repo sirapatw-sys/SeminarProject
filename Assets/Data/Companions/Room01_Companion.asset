@@ -193,8 +193,8 @@ MonoBehaviour:
     questionAliases: ["กล่องนี้", "the box", "this box"]
     instructions: "เราต้องจับกล่องคนละด้านนะ ฉันอยู่ฝั่งนี้ ส่วนเธอไปอีกฝั่ง แล้วเราค่อยลองยกพร้อมกัน ไม่ต้องรีบหรอก"
     actionDescription: "ไปจับ/ยกกล่องสองมือกลางห้องอีกฝั่งหนึ่ง เพื่อช่วยกันเปิดกล่อง"
-    companionPoint: {x: -0.9, y: -2.65}
-    playerPoint: {x: 0.9, y: -2.65}
+    companionPoint: {x: -0.7, y: -2.65}
+    playerPoint: {x: 0.7, y: -2.65}
     radius: 0.5
     holdSeconds: 3
     conditions: []

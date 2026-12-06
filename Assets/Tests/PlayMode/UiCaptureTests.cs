@@ -246,4 +246,36 @@ public class UiCaptureTests
             typeof(ItemPopupUI).GetMethod("ClosePopup", Private).Invoke(Object.FindObjectOfType<ItemPopupUI>(), new object[] { false });
         }
     }
+
+    /// <summary>Room01's two-hand box: Alice holding her side, then the box open.</summary>
+    [UnityTest]
+    public IEnumerator CaptureTwoHandBox()
+    {
+        yield return Enter("Room01");
+        foreach (var e in Object.FindObjectsOfType<NpcEventController>()) e.enabled = false;
+        MysteryGame.Companions.NpcCompanionController alice = null;
+        foreach (var actor in Object.FindObjectsOfType<MysteryGame.Companions.NpcCompanionController>())
+            if (actor.Scenario != null && actor.Scenario.npcId == "Alice") alice = actor;
+        Assert.That(alice, Is.Not.Null);
+        var box = alice.Scenario.stations.Find(s => s.id == "two_hands_box");
+        var player = GameObject.FindGameObjectWithTag("Player");
+        alice.transform.position += (Vector3)(box.companionPoint - alice.Feet);
+        player.transform.position += (Vector3)(box.playerPoint - alice.PlayerFeet);
+        Vector2 center = (box.companionPoint + box.playerPoint) * 0.5f;
+        Camera.main.transform.position = new Vector3(center.x, center.y + 0.6f, Camera.main.transform.position.z);
+        Camera.main.orthographicSize *= 0.6f;
+        yield return null;
+        yield return Shot("13a_box_idle");
+        Assert.That(alice.RequestHelp(box), Is.True);
+        for (int i = 0; i < 40 && alice.Mode != MysteryGame.Companions.CompanionMode.Helping; i++) { alice.Tick(0.1f); yield return null; }
+        player.transform.position += (Vector3)(box.playerPoint - alice.PlayerFeet);
+        alice.Tick(1.2f); yield return null;
+        yield return Shot("13b_box_holding");
+        alice.Tick(0.9f); yield return null;
+        yield return Shot("13c_box_holding_later");
+        alice.Tick(1.5f); yield return null;
+        Assert.That(alice.IsCompleted(box), Is.True);
+        DialogueManager.Instance.HideDialogue();
+        yield return Shot("13d_box_open");
+    }
 }

@@ -84,9 +84,28 @@ namespace MysteryGame.Companions
                 lens.sortingOrder = lensHandle.sortingOrder = order;
                 return;
             }
+            // A drawn box (Room01's two-hand box): no stick arms over the
+            // artwork, just both hands on this side's handle, pulling in time.
+            var prop = actor.ActiveStation != null && !actor.ActiveStation.useSceneProp
+                ? CompanionStationInteraction.For(actor.ActiveStation) : null;
+            if (prop != null)
+            {
+                Vector2 gripPoint = prop.GripPoint(true);
+                for (int i = 0; i < 2; i++)
+                {
+                    arms[i].enabled = false;
+                    Vector2 hand = gripPoint + new Vector2(-direction.x * 0.02f, (i == 0 ? -0.06f : 0.05f) + 0.03f * Mathf.Abs(wave));
+                    hands[i].startWidth = hands[i].endWidth = 0.065f;
+                    hands[i].SetPosition(0, hand - direction * 0.02f); hands[i].SetPosition(1, hand + direction * 0.015f);
+                    hands[i].sortingOrder = order;
+                    if (i == 1) RightHand = hand;
+                }
+                return;
+            }
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? -1f : 1f;
+                hands[i].startWidth = hands[i].endWidth = 0.13f;
                 Vector2 shoulder = actor.Feet + Vector2.up * 0.72f + Vector2.right * (side * 0.13f);
                 Vector2 grip = target - direction * 0.35f + Vector2.up *
                     (actor.ActiveStation != null && actor.ActiveStation.useSceneProp ? 0.55f : 0.15f);

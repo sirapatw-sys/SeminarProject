@@ -66,12 +66,18 @@ namespace MysteryGame.Companions
                 var display = StationDisplayFor(station);
                 if (station.useSceneProp && !ConditionRule.AllHold(station.conditions, GameState.Instance)) continue;
                 if (display == CompanionStationDisplay.Hidden) continue;
+                // A free-standing prop (the two-hand box) sits between the two
+                // of you at foot level: put its labels under it, not across
+                // both bodies (PR #9 playtest).
+                bool below = !station.useSceneProp;
+                Vector2 padOffset = below ? Vector2.down * 0.36f : Vector2.zero;
                 if (display == CompanionStationDisplay.Active)
                 {
-                    DrawWorld(station.companionPoint, actor.Scenario.displayName, bluePad, new Vector2(70f, 28f));
-                    DrawWorld(station.playerPoint, "คุณ", goldPad, new Vector2(55f, 28f));
+                    DrawWorld(station.companionPoint + padOffset, actor.Scenario.displayName, bluePad, new Vector2(70f, 28f));
+                    DrawWorld(station.playerPoint + padOffset, "คุณ", goldPad, new Vector2(55f, 28f));
                 }
-                Vector2 middle = (station.companionPoint + station.playerPoint) * 0.5f + Vector2.up * 0.65f;
+                Vector2 middle = (station.companionPoint + station.playerPoint) * 0.5f +
+                    (below ? Vector2.down * 0.8f : Vector2.up * 0.65f);
                 string text = display == CompanionStationDisplay.Active
                     ? station.title + (string.IsNullOrWhiteSpace(station.holdForInteractionId) ? " " + Mathf.RoundToInt(actor.Progress * 100f) + "%" :
                         actor.Mode == CompanionMode.Helping ? " · จับไว้ให้แล้ว" : " · กำลังไปช่วย") : station.title;

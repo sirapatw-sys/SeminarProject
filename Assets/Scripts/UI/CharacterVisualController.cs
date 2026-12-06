@@ -245,11 +245,20 @@ public class CharacterVisualController : MonoBehaviour
         bool holding = working && companion != null && !companion.IsInspecting;
         float workWave = working ? Mathf.Sin(companion.WorkAnimationTime * 5.5f) : 0f;
         float inspectLean = leanSide * (2.2f * inspection.Ready + 3.5f * inspection.Bend + 0.6f * inspection.Sweep);
+        // Holding: a slight lean towards the handle and a squat that pulses
+        // with the pull (PR #9 playtest: the old fixed 5-9 degree tilt read as
+        // falling over, not lifting).
+        float holdSide = 0f;
+        if (holding && companion.ActiveStation != null)
+        {
+            Vector2 center = (companion.ActiveStation.companionPoint + companion.ActiveStation.playerPoint) * 0.5f;
+            holdSide = Mathf.Abs(center.x - companion.Feet.x) > 0.05f ? Mathf.Sign(center.x - companion.Feet.x) : 0f;
+        }
         visualTransform.localRotation = Quaternion.Euler(0f, 0f,
-            holding ? 5f + workWave * 4f : inspectLean * inspectionBlend);
+            holding ? -holdSide * (2f + Mathf.Abs(workWave) * 1.2f) : inspectLean * inspectionBlend);
         if (holding && !isMoving)
-            visualTransform.localScale = new Vector3(visualTransform.localScale.x * 1.025f,
-                visualTransform.localScale.y * 0.975f, visualTransform.localScale.z);
+            visualTransform.localScale = new Vector3(visualTransform.localScale.x * (1.02f + 0.008f * Mathf.Abs(workWave)),
+                visualTransform.localScale.y * (0.965f - 0.012f * Mathf.Abs(workWave)), visualTransform.localScale.z);
         else if (inspectionBlend > 0f)
         {
             float bend = inspection.Bend * inspectionBlend;
