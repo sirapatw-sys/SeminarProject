@@ -21,6 +21,9 @@ public class InteractionData : ScriptableObject
     public InputPuzzleData inputPuzzle;
     [Tooltip("Hide from focus selection until conditions hold (e.g. a guarded door).")]
     public bool hideFocusUntilAvailable;
+    [Tooltip("With hideFocusUntilAvailable: offer the prompt once this flag holds even if other " +
+             "conditions do not, so pressing E says what is still missing (Room02's gate after Sena).")]
+    public string revealFocusWhenFlag;
     [Tooltip("Optional preparation time when inspecting alone; an active companion hold skips it.")]
     [Min(0f)] public float soloPreparationSeconds;
     public string helperNpcId;

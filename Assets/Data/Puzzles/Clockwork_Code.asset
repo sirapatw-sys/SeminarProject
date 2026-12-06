@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   puzzleId: clockwork_code
   title: "ช่องตั้งเวลาบนแผงเฟือง"
-  question: "ตั้งเวลา 4 หลัก (ชั่วโมงสองหลัก นาทีสองหลัก)\n'กลไกนี้นับสิ่งที่ยังมาไม่ถึง'"
+  question: "ตั้งเวลา 4 หลัก (ชั่วโมงสองหลัก นาทีสองหลัก)\n'กลไกนี้นับสิ่งที่ยังมาไม่ถึง'\nนาฬิกาที่หยุดเดินในห้องแรก หยุดไว้ที่เวลาไหนนะ?"
   translation: 
   numeric: 1
   acceptedAnswers:
@@ -31,3 +31,8 @@ MonoBehaviour:
   successActions: []
   solvedFlag: clockwork_set
   failureMessage: "เฟืองขยับนิดหนึ่งแล้วติดกลับที่เดิม เวลานี้ยังไม่ใช่"
+  missHints:
+  - afterMisses: 2
+    text: "นาฬิกาแขวนในห้องทำงานหยุดที่ตีสามพอดี (03:00) แต่กลไกนี้ไม่ได้นับเวลาที่ผ่านไปแล้ว"
+  - afterMisses: 4
+    text: "ลองเวลาที่ยังมาไม่ถึง: หนึ่งนาทีหลังตีสาม"

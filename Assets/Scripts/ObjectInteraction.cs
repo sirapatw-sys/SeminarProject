@@ -63,9 +63,13 @@ public class ObjectInteraction : MonoBehaviour, IFocusable
         get
         {
             InteractionData data = ActiveData;
-            // Sena answers E at the gate while she still guards it.
+            // Sena answers E at the gate while she still guards it; once she
+            // has stepped aside the gate itself explains what is missing.
+            GameState state = GameState.Instance;
             return data != null && (!data.hideFocusUntilAvailable ||
-                ConditionRule.AllHold(data.conditions, GameState.Instance));
+                (!string.IsNullOrWhiteSpace(data.revealFocusWhenFlag) && state != null &&
+                 state.HasFlag(data.revealFocusWhenFlag)) ||
+                ConditionRule.AllHold(data.conditions, state));
         }
     }
 
@@ -158,8 +162,11 @@ public class ObjectInteraction : MonoBehaviour, IFocusable
                     if (this == null || InteractionSystem.Instance == null) return;
                     // Reuse the puzzle's authoritative validation/signals without
                     // starting dialogue over the still-open keypad.
-                    string ignored;
-                    InteractionSystem.Instance.TryExecute(data, out ignored, answer);
+                    string response;
+                    InteractionSystem.Instance.TryExecute(data, out response, answer);
+                    // The puzzle's own words (and any hint earned by missing
+                    // again) replace the keypad's generic "wrong code".
+                    KeypadLockUI.ShowFailureMessage(response);
                 });
             return;
         }

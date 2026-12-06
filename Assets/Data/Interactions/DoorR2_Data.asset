@@ -15,7 +15,7 @@ MonoBehaviour:
   interactionId: unlock_celestial_door
   displayName: "ประตูดวงดาว (Celestial Gate)"
   interactionMessage: "ตราประทับบนบานประตูดับลงพร้อมกับการจากไปของเซนะ... ประตูดวงดาวเปิดออกแล้ว"
-  failureMessage: "ประตูดวงดาวยังปิดสนิท เซนะต้องยอมรับคำตอบของคุณก่อน และแผงเฟืองบนผนังก็ยังหยุดนิ่งอยู่"
+  failureMessage: "ประตูดวงดาวยังปิดสนิท... แผงเฟืองบนผนังยังหยุดนิ่งอยู่ ดูเหมือนประตูนี้รอให้เฟืองกลับมาหมุนก่อน"
   repeatable: 1
   alreadyCompletedMessage: ""
   conditions:
@@ -39,3 +39,4 @@ MonoBehaviour:
   endsDemo: 0
   scareOnSuccess: 0
   hideFocusUntilAvailable: 1
+  revealFocusWhenFlag: sena_passed

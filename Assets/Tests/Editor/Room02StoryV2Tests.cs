@@ -82,6 +82,49 @@ namespace MysteryGame.Tests
         }
 
         [Test]
+        public void TheGateSaysWhatIsMissingOnceSenaHasSteppedAside()
+        {
+            // PR #9 playtest: after Sena's riddle the gate showed no prompt at
+            // all while the gears were still stopped, so it looked broken.
+            var door = new GameObject("GateUnderTest").AddComponent<ObjectInteraction>();
+            try
+            {
+                typeof(ObjectInteraction).GetField("interactionData",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(door, Load("DoorR2"));
+                Assert.That(door.CanFocus, Is.False, "Sena answers E at the gate while she guards it");
+                PassSena();
+                Assert.That(door.CanFocus, Is.True);
+                string response;
+                Assert.That(InteractionSystem.CheckAvailability(Load("DoorR2"), State, out response),
+                    Is.EqualTo(InteractionAvailability.Blocked));
+                Assert.That(response, Does.Contain("แผงเฟือง"));
+                Assert.That(response, Does.Not.Contain("เซนะ"), "Sena has already accepted the answer");
+            }
+            finally { Object.DestroyImmediate(door.gameObject); }
+        }
+
+        [Test]
+        public void ThePanelHintsMoreEachTimeTheTimeIsWrong()
+        {
+            // PR #9 playtest: a player who forgot the Room01 clock was stuck here.
+            State.SetFlag("inspected_wall_clock");
+            Assert.That(Run("ClockworkWall"), Is.True);
+            Assert.That(Load("ClockworkSet").inputPuzzle.question, Does.Contain("ห้องแรก"),
+                "the keypad points back to the stopped clock");
+            string response;
+            Assert.That(system.TryExecute(Load("ClockworkSet"), out response, "1200"), Is.False);
+            Assert.That(response, Is.EqualTo(Load("ClockworkSet").inputPuzzle.failureMessage));
+            Assert.That(system.TryExecute(Load("ClockworkSet"), out response, "0300"), Is.False);
+            Assert.That(response, Does.Contain("03:00"));
+            Assert.That(response, Does.Not.Contain("0301"));
+            system.TryExecute(Load("ClockworkSet"), out response, "0259");
+            Assert.That(system.TryExecute(Load("ClockworkSet"), out response, "0302"), Is.False);
+            Assert.That(response, Does.Contain("หนึ่งนาทีหลังตีสาม"));
+            Assert.That(Run("ClockworkSet", "0301"), Is.True);
+        }
+
+        [Test]
         public void TheLinkHintConnectsTheRoom01ClockWithoutTheCode()
         {
             State.SetRelationship("Alice", 50);

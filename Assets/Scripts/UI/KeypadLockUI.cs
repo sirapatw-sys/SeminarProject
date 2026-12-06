@@ -94,6 +94,14 @@ public class KeypadLockUI : MonoBehaviour
         IsOpen = true;
     }
 
+    /// <summary>Replaces the generic wrong-code line while the keypad stays open.</summary>
+    public static void ShowFailureMessage(string message)
+    {
+        if (_instance == null || !IsOpen || string.IsNullOrWhiteSpace(message)) return;
+        _instance.statusMessage = MysteryGame.Knowledge.StoryMarkup.Plain(message);
+        _instance.statusColor = new Color(1f, 0.55f, 0.45f);
+    }
+
     public static void Close()
     {
         if (_instance != null)
