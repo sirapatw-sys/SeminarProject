@@ -428,9 +428,23 @@ namespace MysteryGame.Tests
         }
 
         [Test]
+        public void ASavedKkuModelThatKkuRemovedFallsBackToTheDefault()
+        {
+            // PR #9 playtest (2026-12-06): gpt-5.6-terra is gone from IntelSphere.
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel("gpt-5.6-terra"), Is.True);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel("gpt-5.6-luna"), Is.True);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel(AiDialogueGenerator.DefaultKkuModel), Is.False);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel("qwen3.8-27b"), Is.False);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel(null), Is.False);
+        }
+
+        [Test]
         public void KkuModelsAreGroupedByTheirMaker()
         {
-            Assert.That(AiSettingsPanel.VendorOf(AiDialogueGenerator.DefaultKkuModel), Is.EqualTo("OpenAI"));
+            Assert.That(AiSettingsPanel.VendorOf(AiDialogueGenerator.DefaultKkuModel), Is.EqualTo("Google"));
+            Assert.That(AiSettingsPanel.VendorOf("gpt-5.6-terra"), Is.EqualTo("OpenAI"));
+            Assert.That(AiSettingsPanel.VendorOf("medgemma2-26b"), Is.EqualTo("Google"));
+            Assert.That(AiSettingsPanel.VendorOf("glm-5.2-maas"), Is.EqualTo("Z.ai"));
             Assert.That(AiSettingsPanel.VendorOf("claude-sonnet-5"), Is.EqualTo("Anthropic"));
             Assert.That(AiSettingsPanel.VendorOf("gemini-3.8-flash"), Is.EqualTo("Google"));
             Assert.That(AiSettingsPanel.VendorOf("qwen3.7-max"), Is.EqualTo("Qwen"));

@@ -21,9 +21,25 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
         "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 
     /// <summary>KKU IntelSphere model the game uses unless the player picks another.</summary>
-    public const string DefaultKkuModel = "gpt-5.6-terra";
+    public const string DefaultKkuModel = "gemini-3.8-flash";
 
-    private const string TerraMigrationKey = "ai.model.movedToTerra";
+    /// <summary>
+    /// Models the game once offered for KKU IntelSphere that the service no
+    /// longer lists (checked 2026-12-06). A saved choice of one of these
+    /// moves to <see cref="DefaultKkuModel"/>.
+    /// </summary>
+    private static readonly HashSet<string> RetiredKkuModels = new HashSet<string>
+    {
+        "gpt-5.6-terra", "gpt-5.6-luna", "claude-sonnet-5", "gemini-3.7-flash", "gemini-3.5-flash-lite",
+        "qwen3.7-max", "qwen3.7-plus", "qwen3.6-flash", "deepseek-v4-pro", "deepseek-v4-flash",
+        "llama-4-maverick", "llama-4-scout", "mistral-large-2512", "mistral-medium-3", "mistral-small-2603",
+        "kimi-k3", "minimax-m3", "grok-4.5", "nova-pro-v1", "nova-2-lite-v1",
+    };
+
+    public static bool IsRetiredKkuModel(string id)
+    {
+        return id != null && RetiredKkuModels.Contains(id.Trim());
+    }
 
     public static AiDialogueGenerator Instance { get; private set; }
 
@@ -112,19 +128,14 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
         else if (provider == AiProviderType.KkuIntelsphere)
         {
             apiUrl = KkuChatCompletionsUrl;
-            // gpt-5.6-terra became the default: move an empty model, an
-            // OpenAI-only name KKU does not serve, or the old default over to
-            // it once. Picking luna again after that is respected.
-            bool movedToTerra = PlayerPrefs.GetInt(TerraMigrationKey, 0) == 1;
-            if (string.IsNullOrWhiteSpace(model) || model == "gpt-4o-mini" ||
-                (!movedToTerra && model == "gpt-5.6-luna"))
+            // An empty model, an OpenAI-only name KKU does not serve, or one
+            // KKU has since removed would only ever fail: use the default.
+            if (string.IsNullOrWhiteSpace(model) || model == "gpt-4o-mini" || IsRetiredKkuModel(model))
             {
                 model = DefaultKkuModel;
                 PlayerPrefs.SetString("ai.model", model);
+                PlayerPrefs.Save();
             }
-
-            PlayerPrefs.SetInt(TerraMigrationKey, 1);
-            PlayerPrefs.Save();
         }
         else if (provider == AiProviderType.Gemini)
         {

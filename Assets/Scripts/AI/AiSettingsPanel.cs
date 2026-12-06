@@ -30,7 +30,7 @@ public partial class AiSettingsPanel : MonoBehaviour
     private static int closedOnFrame = -1;
 
     private const float PanelMagnify = 1.25f;
-    private const float PanelWidth = 760f;
+    private const float PanelWidth = 960f;
     private const float PanelHeight = 720f;
     private const float Padding = 28f;
     private const string OfflineNotice = "รุ่นนี้เป็นเดโมออฟไลน์ — ใช้รุ่น AI เพื่อเชื่อมต่อผู้ให้บริการ";
@@ -39,47 +39,40 @@ public partial class AiSettingsPanel : MonoBehaviour
         { "OpenAI", "KKU IntelSphere", "Google Gemini", "กำหนดเอง" };
 
     /// <summary>
-    /// What KKU IntelSphere listed when this was written. "โหลดรายชื่อล่าสุด"
-    /// in the model list replaces it with what the service offers today.
+    /// What KKU IntelSphere listed on 2026-12-06 (its /models list is public).
+    /// "โหลดรายชื่อล่าสุด" in the model list replaces it with what the
+    /// service offers today.
     /// </summary>
     private static readonly string[] KnownKkuModels =
     {
-        "gpt-5.6-terra", "gpt-5.6-luna",
-        "claude-sonnet-5",
-        "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite",
-        "qwen3.7-max", "qwen3.7-plus", "qwen3.6-flash",
-        "deepseek-v4-pro", "deepseek-v4-flash",
-        "llama-4-maverick", "llama-4-scout",
-        "mistral-large-2512", "mistral-medium-3", "mistral-small-2603",
-        "kimi-k3", "minimax-m3", "grok-4.5",
-        "nova-pro-v1", "nova-2-lite-v1",
+        "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-4-argon", "gemini-4-carbon", "gemini-4-neon", "gemini-latest",
+        "qwen3.8-27b", "qwen-latest",
+        "gemma4-26b", "gemma4-12b", "gemma4-e4b", "gemma-latest",
+        "medgemma2-26b", "medgemma2-4b", "medgemma-latest",
+        "deepseek-v4.1-flash-maas", "deepseek-latest",
+        "glm-5.2-maas", "glm-latest",
+        "grok-4.7", "grok-latest",
+        "muse-spark-1.3", "muse-ember-1.0", "muse-wonder-1.0", "muse-latest",
     };
 
     /// <summary>
-    /// How each KKU model did with the game's own reply prompt (3 test
-    /// messages each, 2026-09-26): slow ones pass the 20 s wait and fall back
-    /// to written lines, and some answer in prose instead of the JSON the
-    /// game reads. Models not listed here were not tested.
+    /// What the playtest of PR #9 (2026-12-06) saw with the new IntelSphere
+    /// keys. Models not listed here were not tried.
     /// </summary>
     private static readonly Dictionary<string, string> KkuModelWarnings = new Dictionary<string, string>
     {
-        { "qwen3.7-max", "ช้า (~23 วิ) เกินเวลารอบ่อย" },
-        { "qwen3.7-plus", "ช้า (~26 วิ) เกินเวลารอบ่อย" },
-        { "qwen3.6-flash", "ค่อนข้างช้า (~16 วิ)" },
-        { "kimi-k3", "ช้า (~28 วิ) เกินเวลารอบ่อย" },
-        { "deepseek-v4-pro", "ตอบผิดรูปแบบบ่อย" },
-        { "deepseek-v4-flash", "ตอบผิดรูปแบบบ่อย" },
-        { "llama-4-maverick", "ตอบผิดรูปแบบบ่อย" },
-        { "llama-4-scout", "ตอบผิดรูปแบบบ่อย" },
-        { "mistral-large-2512", "ไม่ตอบกลับ" },
-        { "mistral-small-2603", "ตอบผิดรูปแบบบ่อย" },
-        { "minimax-m3", "ตอบผิดรูปแบบบางครั้ง" },
+        { "gemini-4-hydrogen", "มักขึ้นว่าส่งคำขอถี่เกินไป" },
+        { "gemini-4-argon", "มักขึ้นว่าส่งคำขอถี่เกินไป" },
+        { "gemini-4-carbon", "ต้องมีบัญชีจ่ายเงินของ Google" },
+        { "gemini-4-neon", "ต้องมีบัญชีจ่ายเงินของ Google" },
+        { "qwen3.8-27b", "ยังเชื่อมต่อไม่ได้" },
+        { "qwen-latest", "เซิร์ฟเวอร์ไม่ตอบ" },
+        { "medgemma2-26b", "เซิร์ฟเวอร์ไม่ตอบ" },
     };
 
     private static readonly HashSet<string> KkuModelsThatWorkWell = new HashSet<string>
     {
-        "gpt-5.6-terra", "gpt-5.6-luna", "claude-sonnet-5", "gemini-3.8-flash", "gemini-3.7-flash",
-        "gemini-3.5-flash-lite", "mistral-medium-3", "grok-4.5", "nova-pro-v1", "nova-2-lite-v1",
+        "gemini-3.8-flash",
     };
 
     private static readonly string[] OpenAiModels =
@@ -704,16 +697,17 @@ public partial class AiSettingsPanel : MonoBehaviour
         string id = (modelId ?? string.Empty).Trim().ToLowerInvariant();
         if (id.StartsWith("gpt") || id.StartsWith("o3") || id.StartsWith("o4")) return "OpenAI";
         if (id.StartsWith("claude")) return "Anthropic";
-        if (id.StartsWith("gemini") || id.StartsWith("gemma")) return "Google";
+        if (id.StartsWith("gemini") || id.StartsWith("gemma") || id.StartsWith("medgemma")) return "Google";
         if (id.StartsWith("qwen")) return "Qwen";
         if (id.StartsWith("deepseek")) return "DeepSeek";
-        if (id.StartsWith("llama")) return "Meta";
+        if (id.StartsWith("llama") || id.StartsWith("muse")) return "Meta";
         if (id.StartsWith("mistral")) return "Mistral";
         if (id.StartsWith("kimi")) return "Moonshot";
         if (id.StartsWith("minimax")) return "MiniMax";
         if (id.StartsWith("grok")) return "xAI";
         if (id.StartsWith("nova")) return "Amazon";
         if (id.StartsWith("typhoon")) return "SCB 10X";
+        if (id.StartsWith("glm")) return "Z.ai";
         return "อื่นๆ";
     }
 
