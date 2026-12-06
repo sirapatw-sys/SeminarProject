@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   interactionId: inspect_sideboard_photo
   displayName: "รูปถ่ายบนตู้"
-  interactionMessage: "บนตู้ริมผนังมีรูปถ่ายใส่กรอบ ชายคนหนึ่งถือนาฬิกาพกยืนข้างเด็กหญิงผมเปีย\nด้านหลังรูปเขียนไว้ว่า: 'พ่อจะกลับก่อนตีสาม — อ.'"
+  interactionMessage: "บนตู้ริมผนังมีรูปถ่ายใส่กรอบ ชายคนหนึ่งถือนาฬิกาพกยืนข้างเด็กหญิงผมเปีย\nด้านหลังรูปเขียนไว้ว่า: '[[พ่อจะกลับก่อนตีสาม]] — อ.'"
   failureMessage: "ตอนนี้ยังดูรูปไม่ได้"
   repeatable: 1
   alreadyCompletedMessage: ""

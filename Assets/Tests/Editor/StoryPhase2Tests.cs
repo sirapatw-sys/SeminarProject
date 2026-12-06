@@ -251,7 +251,8 @@ namespace MysteryGame.Tests
             var ending = DeductionEngine.Resolve(State, board);
             Assert.That(ending.endingId, Is.EqualTo("loop"));
             Assert.That(State.GetCounter(CounterIds.LoopCount), Is.EqualTo(1));
-            Assert.That(State.GetJournal().Any(e => e.Text == "ไม่ใช่นางฟ้า"), Is.True);
+            Assert.That(State.GetJournal().Any(e => e.Text.Contains("ข้อ 2") && e.Text.Contains("ไม่ใช่นางฟ้า")), Is.True,
+                "the note says which question was wrong");
             Assert.That(DeductionEngine.IsComplete(State, board), Is.False, "the board is cleared for another try");
 
             Answer(board, "q1", "me", "tally", "handwriting");

@@ -197,7 +197,7 @@ public class JournalUI : MonoBehaviour
 
                 float textWidth = width - 28f;
                 float titleHeight = entryTitleStyle.CalcHeight(new GUIContent(entry.Title), textWidth);
-                string text = FaceTags.Remove(entry.Text, out _);
+                string text = StoryMarkup.ToRich(FaceTags.Remove(entry.Text, out _));
                 float textHeight = entryTextStyle.CalcHeight(new GUIContent(text), textWidth);
                 rows.Add(new Row
                 {
@@ -267,6 +267,7 @@ public class JournalUI : MonoBehaviour
         {
             fontSize = 14,
             wordWrap = true,
+            richText = true,   // [[highlights]] from StoryMarkup
         };
         entryTextStyle.normal.textColor = new Color(0.86f, 0.9f, 0.96f);
 

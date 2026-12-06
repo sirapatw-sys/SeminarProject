@@ -15,7 +15,7 @@ MonoBehaviour:
   inputPuzzle: {fileID: 11400000, guid: 0f4c43b9a0d4d524eb2458cd26813a67, type: 2}
   interactionId: open_drawer
   displayName: Drawer
-  interactionMessage: "\u0E43\u0E19\u0E25\u0E34\u0E49\u0E19\u0E0A\u0E31\u0E01\u0E21\u0E35\u0E01\u0E38\u0E0D\u0E41\u0E08\u0E14\u0E2D\u0E01\u0E2B\u0E19\u0E36\u0E48\u0E07"
+  interactionMessage: "ในลิ้นชักมี[[กุญแจดอกหนึ่ง]]"
   failureMessage: "ลิ้นชักมีแม่กุญแจรหัส 4 หลักล็อคอยู่ ฉันน่าจะต้องหารหัสจากที่ไหนสักแห่งก่อน"
   repeatable: 0
   alreadyCompletedMessage: "ลิ้นชักเปิดออกแล้ว และไม่มีอะไรเหลืออยู่ข้างในแล้ว"

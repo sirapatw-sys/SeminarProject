@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   interactionId: inspect_floor_papers
   displayName: "กระดาษบนพื้น"
-  interactionMessage: "กระดาษที่กระจายบนพื้นส่วนใหญ่เป็นใบเสร็จร้านซ่อมนาฬิกา\nแผ่นที่ยังอ่านออกลงวันที่ 3 กรกฎาคม 1951"
+  interactionMessage: "กระดาษที่กระจายบนพื้นส่วนใหญ่เป็นใบเสร็จร้านซ่อมนาฬิกา\nแผ่นที่ยังอ่านออกลงวันที่ [[3 กรกฎาคม 1951]]"
   failureMessage: "ตอนนี้ยังดูกระดาษไม่ได้"
   repeatable: 1
   alreadyCompletedMessage: ""

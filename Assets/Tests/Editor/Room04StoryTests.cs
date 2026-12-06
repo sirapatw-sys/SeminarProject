@@ -111,6 +111,11 @@ namespace MysteryGame.Tests
             var notes = State.GetJournal().Where(e => e.Id.StartsWith("loop.room04_truth.")).ToList();
             Assert.That(notes.Count, Is.EqualTo(2));
             Assert.That(notes[0].Text, Does.Contain("ไม่ใช่เซนะ"));
+            // PR #9 playtest: J has to say which answer was wrong.
+            Assert.That(notes[0].Text, Does.Contain("ข้อ 2"));
+            Assert.That(notes[0].Text, Does.Not.Contain("ข้อ 1 "), "only the wrong questions are listed");
+            Assert.That(State.HasFlag(DeductionEngine.WrongLastNightFlag(board, "q2")), Is.True, "the board marks it");
+            Assert.That(State.HasFlag(DeductionEngine.WrongLastNightFlag(board, "q1")), Is.False);
             Assert.That(State.HasFlag("night_ended"), Is.False);
         }
 

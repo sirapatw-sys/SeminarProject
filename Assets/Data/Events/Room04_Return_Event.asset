@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5f6a7b8c9d0423ebc4d5e6f7a8b9c0d, type: 3}
+  m_Name: Room04_Return_Event
+  m_EditorClassIdentifier: 
+  eventId: "room04_return"
+  npcId: "Alice"
+  triggerType: 2
+  metricId: ""
+  relatedNpcId: ""
+  threshold: 0
+  minimumRoomTimeSeconds: 1.5
+  weight: 1
+  cooldownSeconds: 0
+  expiresSeconds: 900
+  repeatable: 0
+  useAiDialogue: 0
+  completeOnChoice: 0
+  storyBeat: 1
+  autoStart: 1
+  freeTopic: 0
+  situationPrompt: "ทุกคนเพิ่งเดินผ่านประตูห้องที่สาม แล้วพบว่าทางเดินพากลับมาห้องแรก ทุกอย่างดูเหมือนเดิม แต่มีบางอย่างเปลี่ยนไป"
+  tonePrompt: "ตกใจ สับสน แต่ยังตั้งสติได้"
+  dialogue: {fileID: 11400000, guid: dfbc25b426184b09822e01ea0a82ff5a, type: 2}
+  conditions: []
+  offlineVariants: []

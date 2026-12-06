@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   interactionId: open_truth_board
   displayName: "นาฬิกาแขวน 02:59"
-  interactionMessage: "เข็มนาฬิกาแขวนชี้ 02:59 และสั่นอยู่ตรงนั้น\nคุณรวบรวมทุกอย่างที่รู้มา ...ถึงเวลาสรุปความจริงของคืนนี้"
+  interactionMessage: "เข็มนาฬิกาแขวนชี้ [[02:59]] และสั่นอยู่ตรงนั้น\nคุณรวบรวมทุกอย่างที่รู้มา ...ถึงเวลาสรุปความจริงของคืนนี้"
   failureMessage: "นาฬิกาแขวนชี้ 02:59 เข็มสั่นเหมือนรออะไรสักอย่าง ...ในห้องนี้ยังมีของที่ยังเดินอยู่ไหมนะ"
   repeatable: 1
   alreadyCompletedMessage: ""

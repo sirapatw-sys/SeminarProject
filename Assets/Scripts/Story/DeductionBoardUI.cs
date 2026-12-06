@@ -87,20 +87,30 @@ namespace MysteryGame.Story
             optionId = chosen != null ? chosen.optionId : null;
         }
 
+        private const float BoardMagnify = 1.4f;
+        private const float BoardHeight = 720f;
+
         private void OnGUI()
         {
             GUI.depth = ModalGui.FrontDepth;
-            UiScale.Apply(1f, 720f);
+            // PR #9 playtest: the board was hard to read at 1100x620 of a
+            // 1920x1080 screen. Drawn larger, it fills nearly the whole screen.
+            UiScale.Apply(BoardMagnify, BoardHeight);
             if (!IsOpen || data == null) return;
             EnsureStyles();
             GameState state = GameState.Instance;
 
             GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), dim, ScaleMode.StretchToFill);
-            float w = Mathf.Min(1100f, UiScale.Width - 30f), h = Mathf.Min(620f, UiScale.Height - 30f);
+            float w = Mathf.Min(1500f, UiScale.Width - 32f), h = Mathf.Min(BoardHeight, UiScale.Height - 32f);
             var box = new Rect((UiScale.Width - w) * 0.5f, (UiScale.Height - h) * 0.5f, w, h);
             ModalGui.DrawPanel(box, panel);
             GUI.Label(new Rect(box.x + 20f, box.y + 12f, w - 40f, 36f),
                 string.IsNullOrWhiteSpace(data.title) ? "สรุปความจริง" : data.title, titleStyle);
+
+            if (state != null && data.questions.Exists(q => q != null &&
+                    state.HasFlag(DeductionEngine.WrongLastNightFlag(data, q.questionId))))
+                GUI.Label(new Rect(box.x + w * 0.45f, box.y + 18f, w * 0.55f - 20f, 28f),
+                    "✗ = ข้อที่คืนก่อนตอบผิด  (อ่านบันทึกได้ที่สมุด J)", textStyle);
 
             float colW = (w - 80f) / 3f, top = box.y + 60f, colH = h - 140f;
 
@@ -110,7 +120,9 @@ namespace MysteryGame.Story
                 var q = data.questions[i];
                 if (q == null) continue;
                 bool answered = state != null && state.HasFlag(DeductionEngine.AnsweredFlag(data, q.questionId));
-                string label = (answered ? "✓ " : "  ") + "ข้อ " + (i + 1) + "  " + q.prompt;
+                bool wrongLastNight = !answered && state != null &&
+                    state.HasFlag(DeductionEngine.WrongLastNightFlag(data, q.questionId));
+                string label = (answered ? "✓ " : wrongLastNight ? "✗ " : "  ") + "ข้อ " + (i + 1) + "  " + q.prompt;
                 if (ModalGui.Button(new Rect(box.x + 20f, top + i * 64f, colW, 58f), label,
                         i == questionIndex ? itemOnStyle : itemStyle))
                     SelectQuestion(i);

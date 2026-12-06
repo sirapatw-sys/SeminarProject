@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   interactionId: open_toy_chest
   displayName: "หีบของเล่น"
-  interactionMessage: "ในหีบของเล่นมีตุ๊กตาผ้าเก่าๆ กับภาพวาดสีเทียนของเด็ก: 'หนูกับพ่อที่ปราสาทพระจันทร์'\nใต้ภาพมีโน้ตเพลงกล่อมเด็กแผ่นหนึ่ง ท่อนสุดท้ายถูกฉีกหายไป"
+  interactionMessage: "ในหีบของเล่นมีตุ๊กตาผ้าเก่าๆ กับภาพวาดสีเทียนของเด็ก: 'หนูกับพ่อที่ปราสาทพระจันทร์'\nใต้ภาพมี[[โน้ตเพลงกล่อมเด็กแผ่นหนึ่ง]] [[ท่อนสุดท้ายถูกฉีกหายไป]]"
   failureMessage: "ฝาหีบของเล่นฝืดนิดหน่อย"
   repeatable: 1
   alreadyCompletedMessage: ""

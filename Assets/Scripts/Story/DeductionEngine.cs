@@ -41,6 +41,12 @@ namespace MysteryGame.Story
             return "deduction." + data.deductionId + "." + questionId + ".correct";
         }
 
+        /// <summary>Set when a looping night ended with this question still wrong; the board marks it.</summary>
+        public static string WrongLastNightFlag(DeductionData data, string questionId)
+        {
+            return "deduction." + data.deductionId + "." + questionId + ".wrong_last_night";
+        }
+
         public static string ChoseFlag(DeductionData data, string questionId, string optionId)
         {
             return "deduction." + data.deductionId + "." + questionId + ".chose." + optionId;
@@ -204,9 +210,16 @@ namespace MysteryGame.Story
             {
                 state.AddCounter(CounterIds.LoopCount, 1);
                 int loop = state.GetCounter(CounterIds.LoopCount);
-                string note = FirstWrongFeedback(state, data);
-                state.AddJournalEntry("loop." + data.deductionId + "." + loop, "ข้อความในลายมือของผม",
-                    string.IsNullOrWhiteSpace(note) ? "คืนนี้วนกลับมาอีกแล้ว... ลองคิดใหม่อีกครั้ง" : note);
+                // PR #9 playtest: the note gave one hint without saying which
+                // question it was about. Name every question still wrong.
+                string note = WrongAnswersNote(state, data, loop);
+                foreach (var question in data.questions)
+                {
+                    if (question == null) continue;
+                    if (IsCorrect(state, data, question.questionId)) state.RemoveFlag(WrongLastNightFlag(data, question.questionId));
+                    else state.SetFlag(WrongLastNightFlag(data, question.questionId));
+                }
+                state.AddJournalEntry("loop." + data.deductionId + "." + loop, "ข้อความในลายมือของผม", note);
                 Clear(state, data);
             }
 
@@ -226,16 +239,31 @@ namespace MysteryGame.Story
             }
         }
 
-        private static string FirstWrongFeedback(GameState state, DeductionData data)
+        /// <summary>
+        /// The note a looping night leaves: each question still wrong, by
+        /// number, with the chosen option's own feedback (or, for the right
+        /// conclusion backed by the wrong evidence, a word about the evidence).
+        /// </summary>
+        public static string WrongAnswersNote(GameState state, DeductionData data, int loop)
         {
-            foreach (var question in data.questions)
+            var note = new System.Text.StringBuilder();
+            note.Append("คืนที่ ").Append(loop).Append(" ...ผมยังเข้าใจผิดอยู่");
+            int wrong = 0;
+            for (int i = 0; i < data.questions.Count; i++)
             {
+                var question = data.questions[i];
                 if (question == null || IsCorrect(state, data, question.questionId)) continue;
+                wrong++;
+                note.Append("\n✗ ข้อ ").Append(i + 1).Append("  ").Append(question.prompt);
                 var chosen = ChosenOption(state, data, question);
-                if (chosen != null && !string.IsNullOrWhiteSpace(chosen.wrongFeedback)) return chosen.wrongFeedback;
+                string why = chosen == null ? null
+                    : !string.IsNullOrWhiteSpace(chosen.wrongFeedback) ? chosen.wrongFeedback
+                    : chosen.correct ? "ข้อสรุปนี้น่าจะถูก แต่หลักฐานที่ผมเลือกยังยืนยันมันไม่ได้" : null;
+                if (!string.IsNullOrWhiteSpace(why)) note.Append("\n   ").Append(why);
             }
-
-            return null;
+            if (wrong == 0) return "คืนนี้วนกลับมาอีกแล้ว... ลองคิดใหม่อีกครั้ง";
+            if (wrong < data.questions.Count) note.Append("\nข้ออื่นผมตอบถูกแล้ว");
+            return note.ToString();
         }
     }
 }

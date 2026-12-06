@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   interactionId: inspect_tally_r4
   displayName: "รอยขีดข้างประตู"
-  interactionMessage: "รอยขีดข้างประตูกลายเป็นแปดเส้นแล้ว\nเส้นสุดท้ายยังสด ขอบวอลเปเปอร์ยังไม่ทันซีด ...แต่ไม่มีใครในพวกเราจำได้ว่าขีดมัน"
+  interactionMessage: "รอยขีดข้างประตูกลายเป็น[[แปดเส้น]]แล้ว\nเส้นสุดท้ายยังสด ขอบวอลเปเปอร์ยังไม่ทันซีด ...แต่ไม่มีใครในพวกเราจำได้ว่าขีดมัน"
   failureMessage: ""
   repeatable: 1
   alreadyCompletedMessage: ""

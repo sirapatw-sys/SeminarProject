@@ -181,4 +181,60 @@ public class UiCaptureTests
         MysteryGame.Story.DeductionBoardUI.Show(Load<MysteryGame.Story.DeductionData>("Assets/Data/Story/Room04_Truth.asset"), null);
         yield return Shot("5_room04_truth_board");
     }
+
+    private static string[] Pages(string interaction)
+    {
+        return Load<InteractionData>("Assets/Data/Interactions/" + interaction + "_Data.asset").interactionMessage
+            .Split(new[] { '\n' }, System.StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    /// <summary>The second PR #9 playtest (2026-12-06).</summary>
+    [UnityTest]
+    public IEnumerator CaptureSecondPlaytestScreens()
+    {
+        // 6. Room04: "this is your own handwriting" larger, under the name.
+        yield return Enter("Room04");
+        foreach (var e in Object.FindObjectsOfType<NpcEventController>()) e.enabled = false;
+        string[] desk = Pages("Desk_R4");
+        Dialogue.StartDialogue("สมุดบันทึกบนโต๊ะ", desk, false);
+        for (int i = 1; i < desk.Length; i++) { yield return null; Dialogue.NextLine(); }
+        yield return Shot("6_room04_own_handwriting");
+        Dialogue.HideDialogue();
+
+        // 7. A highlighted item name (the pocket watch).
+        Dialogue.StartDialogue("ลิ้นชัก", Pages("Drawer_R4"), false);
+        yield return Shot("7_room04_highlighted_item");
+        Dialogue.HideDialogue();
+
+        // 8. Everyone reacts to being back in the first room.
+        var back = Load<DialogueData>("Assets/Data/Dialogue/Room04_Return.asset");
+        Dialogue.StartDialogue(back, null, isEvent: true);
+        yield return Shot("8a_room04_return_alice");
+        Dialogue.NextLine(); yield return null;
+        yield return Shot("8b_room04_return_rina");
+        Dialogue.HideDialogue();
+
+        // 9. The truth board after a looping night: wrong answers marked.
+        var board = Load<MysteryGame.Story.DeductionData>("Assets/Data/Story/Room04_Truth.asset");
+        State.SetFlag(MysteryGame.Story.DeductionEngine.WrongLastNightFlag(board, "q2"));
+        State.SetFlag(MysteryGame.Story.DeductionEngine.WrongLastNightFlag(board, "q4"));
+        MysteryGame.Story.DeductionBoardUI.Show(board, null);
+        yield return Shot("9_room04_board_wrong_marks");
+        MysteryGame.Story.DeductionBoardUI.Close();
+
+        // 10. Room02: the gear panel after four wrong times.
+        yield return Enter("Room02");
+        foreach (var e in Object.FindObjectsOfType<NpcEventController>()) e.enabled = false;
+        var gears = Load<InputPuzzleData>("Assets/Data/Puzzles/Clockwork_Code.asset");
+        KeypadLockUI.Show(gears.acceptedAnswers[0], gears.title, gears.question);
+        yield return null;
+        KeypadLockUI.ShowFailureMessage(gears.FailureMessageAfter(4));
+        yield return Shot("10_room02_gear_panel_hint");
+        KeypadLockUI.Close();
+
+        // 11. The AI settings window, wider, with the new default.
+        AiSettingsPanel.Open();
+        yield return Shot("11_ai_settings");
+        AiSettingsPanel.Close();
+    }
 }

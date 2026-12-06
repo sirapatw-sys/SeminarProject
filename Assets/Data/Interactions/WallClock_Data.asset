@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   interactionId: inspect_wall_clock
   displayName: "นาฬิกาแขวน"
-  interactionMessage: "นาฬิกาแขวนหยุดเดิน เข็มสั้นชี้เลขสาม เข็มยาวชี้เลขสิบสอง ตีสามพอดี\nเข็มวินาทีสั่นอยู่กับที่ เหมือนพยายามจะเดินต่อแต่ไปไม่ได้"
+  interactionMessage: "นาฬิกาแขวนหยุดเดิน เข็มสั้นชี้เลขสาม เข็มยาวชี้เลขสิบสอง [[ตีสามพอดี]]\nเข็มวินาทีสั่นอยู่กับที่ เหมือนพยายามจะเดินต่อแต่ไปไม่ได้"
   failureMessage: "ตอนนี้ยังดูนาฬิกาไม่ได้"
   repeatable: 1
   alreadyCompletedMessage: ""

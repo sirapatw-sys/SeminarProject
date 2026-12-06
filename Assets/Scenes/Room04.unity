@@ -612,6 +612,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   events:
+  - {fileID: 11400000, guid: e1c52f686d3841c7a56e47ea26f7c7b7, type: 2}
   - {fileID: 11400000, guid: a35735b3dd8748f0b5903a3e0bf1cbec, type: 2}
   - {fileID: 11400000, guid: 5701a1c0de0c4a0b9d1e2f3a4b5c6d08, type: 2}
   - {fileID: 11400000, guid: f2a3b4c5d6e74015c3be2f3a4b5c6d7e, type: 2}

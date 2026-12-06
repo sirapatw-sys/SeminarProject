@@ -835,6 +835,10 @@ public class DialogueManager : MonoBehaviour
         text = FaceTags.Remove(text, out laterEmotion);
         if (string.IsNullOrEmpty(emotionId)) emotionId = laterEmotion;
 
+        string unmarked;
+        nextLineEmphasis = StoryMarkup.IsEmphasis(text, out unmarked);
+        text = unmarked;
+
         ShowSpeaker(speakerId);
         if (string.IsNullOrEmpty(emotionId))
         {
@@ -845,7 +849,7 @@ public class DialogueManager : MonoBehaviour
             ShowEmotion(speakerId, emotionId);
         }
 
-        return text;
+        return StoryMarkup.ToRich(text);
     }
 
     private void ShowSpeaker(string speakerId)
@@ -1218,8 +1222,21 @@ public class DialogueManager : MonoBehaviour
     // Show Current Line
     // =========================================================
 
+    // A "##" line (StoryMarkup) is shown larger and a little lower, so a
+    // moment such as Room04's "this is your own handwriting" lands.
+    private const float LineFontSize = 25f;
+    // Larger, not bold: faux bold breaks Thai tone marks in this font.
+    private const float EmphasisFontSize = 38f;
+    private const float EmphasisTopMargin = 18f;
+    private bool nextLineEmphasis;
+
     private void SetDialogueText(string value)
     {
+        bool emphasis = nextLineEmphasis;
+        nextLineEmphasis = false;
+        dialogueText.fontSize = emphasis ? EmphasisFontSize : LineFontSize;
+        dialogueText.fontSizeMax = dialogueText.fontSize;
+        dialogueText.margin = new Vector4(0f, emphasis ? EmphasisTopMargin : 0f, 0f, 0f);
         dialogueText.text = value;
         if (dialogueScroll != null) dialogueScroll.ResetToTop();
     }
