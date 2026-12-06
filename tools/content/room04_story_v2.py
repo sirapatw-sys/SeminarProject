@@ -1,7 +1,7 @@
 """Story v2 phase 7: Room04 (the study at 02:59), the truth board and the endings.
 
 Run once from the repository root after tools/art/room01.py with ROOM01_THREE_AM=1
-and tools/art/pocket_watch.py: python tools/content/room04_story_v2.py
+and tools/art/item_icons.py: python tools/content/room04_story_v2.py
 """
 import io
 import os
@@ -57,7 +57,7 @@ def art_and_item():
     shutil.copy(os.path.join(P, "tools/art/Room04_Study_ThreeAM.png"),
                 os.path.join(P, "Assets/Art/Backgrounds/Room04_Study_ThreeAM.png"))
     copy_meta("Assets/Art/Backgrounds/Room01_Study_Dark.png.meta", "Assets/Art/Backgrounds/Room04_Study_ThreeAM.png", BG_GUID)
-    assert os.path.exists(os.path.join(P, "Assets/Art/Items/pocket_watch.png")), "run tools/art/pocket_watch.py"
+    assert os.path.exists(os.path.join(P, "Assets/Art/Items/pocket_watch.png")), "run tools/art/item_icons.py"
     copy_meta("Assets/Art/Items/winding_key.png.meta", "Assets/Art/Items/pocket_watch.png", WATCH_PNG_GUID)
     body = ("  itemId: pocket_watch\n  displayName: %s\n  description: %s\n"
             "  image: {fileID: 21300000, guid: %s, type: 3}\n  horizontalFrames: 1\n") % (

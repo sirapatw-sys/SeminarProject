@@ -23,7 +23,7 @@ Overwrite the PNG only; keep its `.meta` so references stay valid.
 
 - `emotion_placeholders.py`: stand-in faces in `Assets/Art/Portraits/Emotions/`
   (see the README there). Creates missing files only.
-- `pocket_watch.py`: the Room04 pocket watch item icon.
+- `item_icons.py`: the pixel-art item icons (Room01 paper note, Room04 pocket watch).
 - `ROOM01_THREE_AM=1 python room01.py` writes `Room04_Study_ThreeAM.png`
   (copy it to `Assets/Art/Backgrounds/`); without it, `Room01_Study_Dark.png`.
 

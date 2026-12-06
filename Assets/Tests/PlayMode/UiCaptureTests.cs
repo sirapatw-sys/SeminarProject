@@ -236,5 +236,14 @@ public class UiCaptureTests
         AiSettingsPanel.Open();
         yield return Shot("11_ai_settings");
         AiSettingsPanel.Close();
+
+        // 12. The redrawn item pictures.
+        foreach (string item in new[] { "paper", "pocket_watch" })
+        {
+            ItemPopupUI.ShowItem(item);
+            for (int i = 0; i < 30 && !ItemPopupUI.IsBusy; i++) yield return null;
+            yield return Shot("12_item_" + item);
+            typeof(ItemPopupUI).GetMethod("ClosePopup", Private).Invoke(Object.FindObjectOfType<ItemPopupUI>(), new object[] { false });
+        }
     }
 }
