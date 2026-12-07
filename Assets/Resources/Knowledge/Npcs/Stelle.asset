@@ -446,7 +446,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     replies:
-    - "[:shock] เมื่อกี้มีเสียงอะไรดังมาคะ! คุณไม่เป็นไรใช่ไหม!"
+    - "[:flustered] คะ...คุณเจออะไรเพิ่มอีกแล้วเหรอคะ? บอกสเตลด้วยนะคะ สเตลไม่อยากเป็นคนสุดท้ายที่รู้"
     relationshipDelta: 0
     emotion: ""
   - ruleId: "shy"

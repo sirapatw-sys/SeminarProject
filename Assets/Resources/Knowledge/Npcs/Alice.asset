@@ -577,7 +577,7 @@ MonoBehaviour:
       targetId: "Alice"
       amount: 0
     replies:
-    - "ระหว่างที่เราแยกกัน สถานการณ์เปลี่ยนไปแล้วสินะ เธอพบอะไรเพิ่มบ้าง"
+    - "เมื่อกี้สถานการณ์เปลี่ยนไปใช่ไหม ฉันเห็นเธอวุ่นอยู่ตั้งนาน เจออะไรเพิ่มบ้าง"
     relationshipDelta: 0
     emotion: ""
   - ruleId: "evidence_promise_kept"
@@ -627,7 +627,7 @@ MonoBehaviour:
     keywords: []
     when: []
     replies:
-    - "กลับมาแล้วเหรอ มีอะไรอยากคุยหรือเปล่า?"
+    - "ว่าไง มีอะไรอยากคุยหรือเปล่า?"
     relationshipDelta: 0
     emotion: ""
   startleLines: []

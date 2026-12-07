@@ -340,8 +340,24 @@ MonoBehaviour:
       targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
+    - type: 9
+      targetId: "Room03"
+      secondaryId: ""
+      amount: 0
     replies:
     - "เทียนกลับเป็นสีส้มแล้ว ...ทำได้ดีนี่ นาย"
+    relationshipDelta: 0
+    emotion: ""
+  - ruleId: "back_in_study"
+    intent: 0
+    keywords: []
+    when:
+    - type: 9
+      targetId: "Room04"
+      secondaryId: ""
+      amount: 0
+    replies:
+    - "ห้องเดิมเป๊ะ ...แต่รอยขีดข้างประตูเพิ่มมาอีกเส้น แล้วไม่มีใครจำได้ว่าขีดมัน ฉันไม่ชอบเลยจริงๆ"
     relationshipDelta: 0
     emotion: ""
   - ruleId: "close"
