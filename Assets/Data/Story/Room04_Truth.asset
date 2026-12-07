@@ -84,6 +84,8 @@ MonoBehaviour:
       - floor_papers_1951
       - girl_portrait
       - secret:Rina.rina_forgetting
+      - lily_drawing
+      - pocket_watch_found
       wrongFeedback: ""
     - optionId: revenge
       text: "ผีต้องการแก้แค้น"
