@@ -40,6 +40,7 @@ public class GameplayWalkthroughTests
     [UnitySetUp]
     public IEnumerator Setup()
     {
+        problems.Clear(); seen.Clear();
         originalPersistence = SaveSystem.PersistenceEnabled; SaveSystem.PersistenceEnabled = false;
         originalTitle = TitleMenu.IsOpen; originalIntro = IntroSequence.IsPlaying;
         DialogueProviders.Override = new NoAi();
@@ -95,12 +96,122 @@ public class GameplayWalkthroughTests
         Physics2D.SyncTransforms();
     }
 
+    // ---------------------------------------------------------- exploring
+    // What a curious player finds by pressing E on everything: text that
+    // leaks markup, objects that say nothing, a reload that changes the room.
+    private readonly List<string> problems = new List<string>();
+    private readonly HashSet<string> seen = new HashSet<string>();
+    private string lastKeypadMessage = string.Empty;
+
+    private void Problem(string what) { problems.Add(what); Log("   !! " + what); }
+
+    private void CheckShown(string where, IEnumerable<string> raw)
+    {
+        foreach (string line in raw)
+        {
+            if (string.IsNullOrEmpty(line)) continue;
+            string plain = StoryMarkup.Plain(line);
+            if (plain.Contains("[[") || plain.Contains("]]")) Problem(where + ": unpaired [[ ]] in '" + plain + "'");
+            if (line.Contains("\\n") || line.Contains("\\u")) Problem(where + ": escaped text shown as is: '" + line + "'");
+            if (System.Text.RegularExpressions.Regex.IsMatch(plain, @"\{[A-Za-z0-9_]*\}")) Problem(where + ": placeholder left in '" + plain + "'");
+        }
+        var box = DialogueManager.Instance != null
+            ? (TMP_Text)typeof(DialogueManager).GetField("dialogueText", Private).GetValue(DialogueManager.Instance)
+            : null;
+        if (DialogueManager.IsDialogueOpen && box != null &&
+            (box.text.Contains("[[") || box.text.TrimStart().StartsWith("##")))
+            Problem(where + ": the dialogue box shows markup: '" + box.text + "'");
+    }
+
+    private static bool Leaves(InteractionData d)
+    {
+        return d == null || !string.IsNullOrEmpty(d.transitionScene) || d.deductionBoard != null || d.endsDemo;
+    }
+
+    /// <summary>Press E on every object that offers a prompt and talk to every NPC once.</summary>
+    private IEnumerator Sweep(string when)
+    {
+        string room = SceneManager.GetActiveScene().name;
+        Log("  -- " + room + " look at everything (" + when + ")");
+        var objects = Object.FindObjectsOfType<ObjectInteraction>()
+            .Where(o => o.ActiveData != null).OrderBy(o => o.ActiveData.interactionId).ToList();
+        foreach (var o in objects)
+        {
+            if (o == null || !o.isActiveAndEnabled || !o.CanFocus || Leaves(o.ActiveData)) continue;
+            var d = o.ActiveData;
+            bool doneBefore = State.HasFlag("interaction." + d.interactionId + ".completed");
+            string key = room + "|" + d.interactionId + "|" + doneBefore + "|" + State.HasFlag(d.revealFocusWhenFlag ?? "");
+            if (!seen.Add(key)) continue;
+            RoomTransitionManager.CloseRoomOverlays(); yield return null;
+            StandAt(o.FocusPoint); yield return null;
+            o.Interact();
+            if (d.soloPreparationSeconds > 0f) yield return new WaitForSeconds(d.soloPreparationSeconds + 0.4f);
+            yield return null;
+            string[] lines = ShownLines();
+            bool keypad = KeypadLockUI.IsOpen, popup = ItemPopupUI.IsBusy;
+            CheckShown(room + " " + d.interactionId, lines);
+            string shown = string.Join(" / ", lines.Select(StoryMarkup.Plain));
+            Log("   E " + d.interactionId + (doneBefore ? " (again)" : "") + ": " +
+                (keypad ? "[keypad] " : "") + (popup ? "[item] " : "") + shown);
+            if (!keypad && !popup && lines.Length == 0)
+                Problem(room + " " + d.interactionId + " shows nothing when pressed");
+            RoomTransitionManager.CloseRoomOverlays(); yield return null;
+        }
+
+        foreach (var npc in Object.FindObjectsOfType<NPCInteraction>().OrderBy(n => n.name))
+        {
+            if (npc == null || !npc.isActiveAndEnabled || !seen.Add(room + "|npc|" + npc.name + "|" + when)) continue;
+            RoomTransitionManager.CloseRoomOverlays(); yield return null;
+            StandAt(npc.transform.position); yield return null;
+            npc.Interact(); yield return null;
+            string[] lines = ShownLines();
+            CheckShown(room + " talk " + npc.name, lines);
+            Log("   talk " + npc.name + ": " + string.Join(" / ", lines.Select(StoryMarkup.Plain)));
+            if (lines.Length == 0) Problem(room + " " + npc.name + " says nothing");
+            RoomTransitionManager.CloseRoomOverlays(); yield return null;
+        }
+    }
+
+    private static HashSet<string> Focusable()
+    {
+        return new HashSet<string>(Object.FindObjectsOfType<ObjectInteraction>()
+            .Where(o => o.ActiveData != null && o.isActiveAndEnabled && o.CanFocus)
+            .Select(o => o.ActiveData.interactionId));
+    }
+
+    /// <summary>Save here and load it back: the room must come back the same.</summary>
+    private IEnumerator SaveAndReload()
+    {
+        string room = SceneManager.GetActiveScene().name;
+        RoomTransitionManager.CloseRoomOverlays(); yield return null;
+        var before = Focusable();
+        var snapshot = State.CreateSnapshot();
+        int flags = snapshot.Flags.Count;
+        Assert.That(SaveSystem.TryLoadSnapshot(snapshot), Is.True, "load in " + room + ": " + SaveSystem.LastError);
+        yield return null;
+        yield return WaitForRoom(room);
+        var after = Focusable();
+        Log("   saved and loaded in " + room + ": " + flags + " flags, prompts " + before.Count + " -> " + after.Count);
+        foreach (string id in before.Except(after)) Problem("after loading " + room + ", " + id + " no longer offers a prompt");
+        foreach (string id in after.Except(before)) Problem("after loading " + room + ", " + id + " offers a prompt it did not before");
+        Assert.That(State.CreateSnapshot().Flags.Count, Is.EqualTo(flags), "flags survive the reload");
+    }
+
     /// <summary>Walk up and press E. Returns what was shown, page by page.</summary>
     private IEnumerator Use(string interactionId, string code = null, bool expectSuccess = true)
     {
         RoomTransitionManager.CloseRoomOverlays();
         yield return null;
         var target = Find(interactionId);
+        // Done already: completed, or the object has moved on to its follow-up.
+        bool superseded = target == null && Object.FindObjectsOfType<ObjectInteraction>().Any(o =>
+            ((InteractionData)typeof(ObjectInteraction).GetField("interactionData", Private).GetValue(o))?.interactionId == interactionId);
+        if (expectSuccess && (superseded ||
+            (State.HasFlag("interaction." + interactionId + ".completed") && target != null && !target.ActiveData.repeatable)))
+        {
+            Log("[" + SceneManager.GetActiveScene().name + "] " + interactionId + " already done");
+            yield break;
+        }
         Assert.That(target, Is.Not.Null, interactionId + " is not in " + SceneManager.GetActiveScene().name);
         Assert.That(target.CanFocus, Is.True, interactionId + " offers no prompt");
         StandAt(target.FocusPoint);
@@ -115,11 +226,13 @@ public class GameplayWalkthroughTests
             typeof(KeypadLockUI).GetField("currentInput", Private).SetValue(keypad, code);
             typeof(KeypadLockUI).GetMethod("TrySubmit", Private).Invoke(keypad, null);
             yield return null;
-            if (KeypadLockUI.IsOpen)
-                Log("   keypad says: " + typeof(KeypadLockUI).GetField("statusMessage", Private).GetValue(keypad));
+            lastKeypadMessage = KeypadLockUI.IsOpen
+                ? (string)typeof(KeypadLockUI).GetField("statusMessage", Private).GetValue(keypad) : string.Empty;
+            if (KeypadLockUI.IsOpen) Log("   keypad says: " + lastKeypadMessage);
         }
         yield return null;
         string[] lines = ShownLines();
+        CheckShown(SceneManager.GetActiveScene().name + " " + interactionId, lines);
         Log("[" + SceneManager.GetActiveScene().name + "] E on " + interactionId + (code != null ? " (" + code + ")" : "") +
             ": " + string.Join(" / ", lines.Select(StoryMarkup.Plain)));
         bool done = State.HasFlag("interaction." + interactionId + ".completed") || data.repeatable;
@@ -159,12 +272,22 @@ public class GameplayWalkthroughTests
         }
     }
 
-    [UnityTest]
-    [Timeout(600000)]
-    public IEnumerator CriticalPathFromRoom01ToTheTruthBoard()
+    // ------------------------------------------------------------ rooms
+
+    private IEnumerator PlayRoom01(bool explore)
     {
-        // ------------------------------------------------------------ Room01
         Log("---- entered Room01");
+        if (explore)
+        {
+            yield return Sweep("on arrival");
+            yield return Use("inspect_painting");
+            yield return Use("inspect_desk");
+            yield return Use("open_drawer", "1111", expectSuccess: false);
+            Assert.That(State.HasItem("key"), Is.False, "a wrong code opens nothing");
+            // The code as the note reads it, the usual mistake: the second miss points at the lamp.
+            yield return Use("open_drawer", "2954", expectSuccess: false);
+            Assert.That(lastKeypadMessage, Does.Contain("โคมไฟ"), "the drawer hints after two misses");
+        }
         yield return Use("inspect_painting");
         yield return Use("inspect_desk");
         Assert.That(State.HasFlag("found_note"), Is.True);
@@ -173,23 +296,54 @@ public class GameplayWalkthroughTests
         yield return Use("inspect_door_chain");
         yield return Use("inspect_tally_marks");
         yield return Use("inspect_wall_clock");
+        if (explore)
+        {
+            yield return Use("open_door_chain", "300", expectSuccess: false);
+            Assert.That(State.HasFlag("door_chain_open"), Is.False);
+            yield return Use("open_door_chain", "730", expectSuccess: false);
+            Assert.That(lastKeypadMessage, Does.Contain("รอยขีด"), "the chain hints after two misses");
+        }
         yield return Use("open_door_chain", "703");
         Assert.That(State.HasFlag("door_chain_open"), Is.True);
+        if (explore)
+        {
+            yield return Sweep("before leaving");
+            yield return SaveAndReload();
+        }
         yield return Use("unlock_door");
         yield return WaitForRoom("Room02");
+    }
 
-        // ------------------------------------------------------------ Room02
+    private IEnumerator PlayRoom02(bool explore)
+    {
+        if (explore) yield return Sweep("on arrival");
         var sena = Object.FindObjectOfType<NpcPuzzleInteraction>();
         Assert.That(sena, Is.Not.Null);
-        RoomTransitionManager.CloseRoomOverlays(); StandAt(sena.transform.position); sena.Interact(); yield return null;
+        RoomTransitionManager.CloseRoomOverlays(); yield return null;
+        StandAt(sena.transform.position); sena.Interact(); yield return null;
         Log("[Room02] talk to Sena: " + string.Join(" / ", ShownLines()));
+        CheckShown("Room02 Sena", ShownLines());
         Assert.That(State.HasFlag("sena_wants_tome"), Is.True);
         yield return Use("read_ledger");
         yield return Use("take_tome");
         Assert.That(State.HasItem("tome"), Is.True);
+        if (explore) yield return Sweep("holding the tome");
         RoomTransitionManager.CloseRoomOverlays(); yield return null;
-        sena.Interact(); yield return null;
+        StandAt(sena.transform.position); sena.Interact(); yield return null;
         Log("[Room02] give the tome: " + string.Join(" / ", ShownLines()));
+        CheckShown("Room02 Sena riddle", ShownLines());
+        if (explore)
+        {
+            Type("เมื่อวาน"); yield return new WaitForSeconds(0.6f);
+            Log("[Room02] answer 'เมื่อวาน': passed=" + State.HasFlag("sena_passed") + "  Sena: " +
+                StoryMarkup.Plain(State.GetConversationLog("Sena").Last().Text.Replace("\n", " ")));
+            Assert.That(State.HasFlag("sena_passed"), Is.False, "a wrong answer does not pass");
+            if (!DialogueManager.IsDialogueOpen)
+            {
+                StandAt(sena.transform.position); sena.Interact(); yield return null;
+                Log("   asked again: " + string.Join(" / ", ShownLines().Select(StoryMarkup.Plain)));
+            }
+        }
         Type("พรุ่งนี้"); yield return new WaitForSeconds(0.6f);
         Log("[Room02] answer 'พรุ่งนี้': passed=" + State.HasFlag("sena_passed"));
         Assert.That(State.HasFlag("sena_passed"), Is.True);
@@ -210,10 +364,18 @@ public class GameplayWalkthroughTests
         }
         yield return Use("set_clockwork", "0301");
         Assert.That(State.HasFlag("clockwork_set"), Is.True);
+        if (explore)
+        {
+            yield return Sweep("before leaving");
+            yield return SaveAndReload();
+        }
         yield return Use("unlock_celestial_door");
         yield return WaitForRoom("Room03");
+    }
 
-        // ------------------------------------------------------------ Room03
+    private IEnumerator PlayRoom03(bool explore)
+    {
+        if (explore) yield return Sweep("on arrival");
         yield return Use("read_mirror");
         yield return Use("inspect_music_box");
         yield return Use("search_fireplace");
@@ -221,6 +383,7 @@ public class GameplayWalkthroughTests
         yield return Use("wind_music_box");
         Assert.That(State.HasFlag("ghost_lullaby_played"), Is.True);
         yield return Use("open_toy_chest");
+        if (explore) yield return Sweep("after the music box");
 
         // Ask Stelle for the verse with the torn sheet, as she starts.
         var stelle = GameObject.Find("Stelle").GetComponent<NPCInteraction>();
@@ -246,10 +409,18 @@ public class GameplayWalkthroughTests
         Assert.That(State.HasFlag("stelle_sang_verse"), Is.True);
         yield return Use("finish_lullaby");
         Assert.That(State.HasFlag("lullaby_finished"), Is.True);
+        if (explore)
+        {
+            yield return Sweep("before leaving");
+            yield return SaveAndReload();
+        }
         yield return Use("open_exit_r3");
         yield return WaitForRoom("Room04");
+    }
 
-        // ------------------------------------------------------------ Room04
+    /// <summary>Room04 up to the truth board; returns once the board has been opened.</summary>
+    private IEnumerator PlayRoom04(bool explore)
+    {
         // Everyone should react to being back in the first room.
         bool reacted = false;
         float giveUp = Time.realtimeSinceStartup + 9f;
@@ -259,6 +430,7 @@ public class GameplayWalkthroughTests
             yield return null;
         }
         Log("[Room04] return scene played by itself: " + reacted + "  " + string.Join(" / ", ShownLines().Select(StoryMarkup.Plain)));
+        CheckShown("Room04 return scene", ShownLines());
         Assert.That(reacted, Is.True);
         foreach (var e in Object.FindObjectsOfType<NpcEventController>()) e.enabled = false;
         for (int i = 0; i < 8 && DialogueManager.IsDialogueOpen; i++) { DialogueManager.Instance.NextLine(); yield return null; }
@@ -270,16 +442,50 @@ public class GameplayWalkthroughTests
         Log("   plays again after closing: " + ShownLines().Any(l => l.Contains("ห้องแรก")));
         Assert.That(ShownLines().Any(l => l.Contains("ห้องแรก")), Is.False, "the return scene plays once");
         foreach (var e in Object.FindObjectsOfType<NpcEventController>()) e.enabled = false;
+        RoomTransitionManager.CloseRoomOverlays(); yield return null;
 
+        if (explore) yield return Sweep("on arrival");
         yield return Use("inspect_tally_r4");
         yield return Use("compare_handwriting");
         yield return Use("open_drawer_r4");
         yield return Use("wind_pocket_watch");
         Assert.That(State.HasFlag("pocket_watch_running"), Is.True);
+        if (explore)
+        {
+            yield return Sweep("with the watch running");
+            yield return SaveAndReload();
+        }
         yield return Use("open_truth_board");
         Assert.That(DeductionBoardUI.IsOpen, Is.True);
-        var board = UnityEditor.AssetDatabase.LoadAssetAtPath<DeductionData>("Assets/Data/Story/Room04_Truth.asset");
         DeductionBoardUI.Close();
+    }
+
+    private static DeductionData Board()
+    {
+        return UnityEditor.AssetDatabase.LoadAssetAtPath<DeductionData>("Assets/Data/Story/Room04_Truth.asset");
+    }
+
+    private void AnswerEverythingRight(DeductionData board)
+    {
+        foreach (var q in board.questions)
+        {
+            var right = q.options.First(o => o.correct);
+            var picks = right.acceptedEvidence.Where(id => DeductionEngine.IsHeld(State, id)).Take(q.requiredEvidenceCount).ToList();
+            var result = DeductionEngine.Answer(State, board, q.questionId, right.optionId, picks);
+            Log("   answer " + q.questionId + " right with " + string.Join(", ", picks) + " -> " + result +
+                " correct=" + DeductionEngine.IsCorrect(State, board, q.questionId));
+        }
+    }
+
+    [UnityTest]
+    [Timeout(600000)]
+    public IEnumerator CriticalPathFromRoom01ToTheTruthBoard()
+    {
+        yield return PlayRoom01(false);
+        yield return PlayRoom02(false);
+        yield return PlayRoom03(false);
+        yield return PlayRoom04(false);
+        var board = Board();
         LogEvidence(board);
 
         // A wrong night: the loop, its note in J and the marks on the board.
@@ -313,14 +519,7 @@ public class GameplayWalkthroughTests
         }
 
         // The best night the critical path allows.
-        foreach (var q in board.questions)
-        {
-            var right = q.options.First(o => o.correct);
-            var picks = right.acceptedEvidence.Where(id => DeductionEngine.IsHeld(State, id)).Take(q.requiredEvidenceCount).ToList();
-            var result = DeductionEngine.Answer(State, board, q.questionId, right.optionId, picks);
-            Log("   answer " + q.questionId + " right with " + string.Join(", ", picks) + " -> " + result +
-                " correct=" + DeductionEngine.IsCorrect(State, board, q.questionId));
-        }
+        AnswerEverythingRight(board);
         var best = DeductionEngine.Preview(State, board);
         Log("[Room04] best ending on the critical path: " + (best != null ? best.endingId : "none"));
         // PR #9 playtest: "played to the end but the evidence seemed short".
@@ -328,5 +527,98 @@ public class GameplayWalkthroughTests
         foreach (var q in board.questions)
             Assert.That(DeductionEngine.IsCorrect(State, board, q.questionId), Is.True, q.questionId + " cannot be answered right");
         Assert.That(best, Is.Not.Null);
+    }
+
+    /// <summary>
+    /// The curious player: E on every object and a word with every NPC in
+    /// each room, wrong codes and a wrong riddle answer first, a save and a
+    /// reload in every room, then Alice's story and the true ending.
+    /// </summary>
+    [UnityTest]
+    [Timeout(900000)]
+    public IEnumerator EveryObjectEveryRoomAndTheTrueEnding()
+    {
+        yield return PlayRoom01(true);
+        yield return PlayRoom02(true);
+        yield return PlayRoom03(true);
+        yield return PlayRoom04(true);
+        var board = Board();
+        LogEvidence(board);
+
+        // Alice opens up about her brother once she trusts the player (60).
+        var alice = GameObject.Find("Alice");
+        Assert.That(alice, Is.Not.Null);
+        var aliceTalk = alice.GetComponent<NPCInteraction>();
+        var aliceEvents = alice.GetComponent<NpcEventController>();
+        Log("[Room04] Alice closeness " + State.GetRelationship("Alice"));
+        string[] kind = { "ขอบคุณนะที่อยู่ด้วยกันมาตลอด", "เธอเก่งมากเลย ถ้าไม่มีเธอเราคงไม่รอด", "ขอบใจนะอลิซ เธอใจดีจริงๆ",
+                          "ไม่ต้องห่วงนะ เราจะออกไปด้วยกัน", "ดีใจที่ได้เจอเธอนะ", "ขอบคุณที่ช่วยเราทุกห้องเลย" };
+        for (int i = 0; i < 12 && State.GetRelationship("Alice") < 60; i++)
+        {
+            RoomTransitionManager.CloseRoomOverlays(); yield return null;
+            StandAt(alice.transform.position); aliceTalk.Interact(); yield return null;
+            if (!DialogueManager.IsDialogueOpen) continue;
+            Type(kind[i % kind.Length]); yield return new WaitForSeconds(0.6f);
+            Log("   said '" + kind[i % kind.Length] + "' -> closeness " + State.GetRelationship("Alice"));
+        }
+        RoomTransitionManager.CloseRoomOverlays(); yield return null;
+        Assert.That(State.GetRelationship("Alice"), Is.GreaterThanOrEqualTo(60), "kind words reach 60");
+
+        // Her event waits for a minute in the room; let game time run fast.
+        aliceEvents.enabled = true;
+        float realLimit = Time.realtimeSinceStartup + 30f;
+        Time.timeScale = 20f;
+        try
+        {
+            for (int round = 0; round < 6 && !State.HasFlag("alice_brother_unlocked") && Time.realtimeSinceStartup < realLimit; round++)
+            {
+                for (int f = 0; f < 3000 && !aliceEvents.HasPendingEvent && Time.realtimeSinceStartup < realLimit; f++) yield return null;
+                if (!aliceEvents.HasPendingEvent) break;
+                StandAt(alice.transform.position);
+                Assert.That(aliceEvents.TryStartPendingEvent(), Is.True);
+                yield return null;
+                Log("   Alice event: " + string.Join(" / ", ShownLines().Select(StoryMarkup.Plain)));
+                CheckShown("Room04 Alice event", ShownLines());
+                var choices = typeof(DialogueManager).GetField("activeChoices", Private);
+                for (int i = 0; i < 10 && DialogueManager.IsDialogueOpen && choices.GetValue(DialogueManager.Instance) == null; i++)
+                { DialogueManager.Instance.NextLine(); yield return null; }
+                if (choices.GetValue(DialogueManager.Instance) != null) { DialogueManager.Instance.SelectChoice(0); yield return null; }
+                RoomTransitionManager.CloseRoomOverlays(); yield return null;
+            }
+        }
+        finally { Time.timeScale = 1f; }
+        aliceEvents.enabled = false;
+        Assert.That(State.HasFlag("alice_brother_unlocked"), Is.True, "Alice tells the player about her brother");
+
+        AnswerEverythingRight(board);
+        var ending = DeductionEngine.Preview(State, board);
+        Log("[Room04] ending with every answer right and Alice's story: " + (ending != null ? ending.endingId : "none"));
+        Assert.That(ending, Is.Not.Null);
+        Assert.That(ending.endingId, Is.EqualTo("true_morning"));
+        ending = DeductionEngine.Resolve(State, board);
+        EndingPlayer.Play(board, ending);
+        yield return null;
+        var lines = new List<string>();
+        for (int i = 0; i < 40 && DialogueManager.IsDialogueOpen; i++)
+        {
+            string[] shown = ShownLines();
+            if (shown.Length > 0 && lines.Count == 0) lines.AddRange(shown);
+            DialogueManager.Instance.NextLine(); yield return null;
+        }
+        CheckShown("true ending", lines);
+        Log("   true ending lines: " + string.Join(" / ", lines.Select(StoryMarkup.Plain)));
+        float until = Time.realtimeSinceStartup + 10f;
+        var manager = RoomTransitionManager.Instance;
+        var showing = typeof(RoomTransitionManager).GetField("showingEnding", Private);
+        for (int f = 0; f < 2000 && !(bool)showing.GetValue(manager) && Time.realtimeSinceStartup < until; f++) yield return null;
+        Log("   closing card shown: " + showing.GetValue(manager) + "  night_ended=" + State.HasFlag("night_ended"));
+        Assert.That((bool)showing.GetValue(manager), Is.True);
+        // Later tests share this manager: take the card down again.
+        showing.SetValue(manager, false);
+        typeof(RoomTransitionManager).GetField("currentAlpha", Private).SetValue(manager, 0f);
+        typeof(RoomTransitionManager).GetField("isTransitioning", Private).SetValue(manager, false);
+
+        Log("== problems found: " + problems.Count);
+        Assert.That(problems, Is.Empty, string.Join("\n", problems));
     }
 }
