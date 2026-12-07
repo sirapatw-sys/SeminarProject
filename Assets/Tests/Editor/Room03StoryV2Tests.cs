@@ -194,5 +194,17 @@ namespace MysteryGame.Tests
             }
             Assert.That(reachedDoor, Is.True);
         }
+
+        [Test]
+        public void StellesFearIsShownWhereThePlayerTalksToHer()
+        {
+            // PR #9 playtest: "what is Stelle's fear and where do I see it?"
+            float strongest;
+            Assert.That(DialogueManager.MoodLine("Stelle", State, out strongest), Is.Empty, "nothing before Room03 sets it");
+            State.SetNpcEmotion("Stelle", "fear", 60f);
+            Assert.That(DialogueManager.MoodLine("Stelle", State, out strongest), Is.EqualTo("ความกลัว 60/100"));
+            Assert.That(strongest, Is.EqualTo(60f));
+            Assert.That(DialogueManager.MoodLine("Alice", State, out strongest), Is.Empty, "Alice has no emotion that gates her");
+        }
     }
 }

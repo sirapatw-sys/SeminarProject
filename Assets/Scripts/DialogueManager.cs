@@ -93,6 +93,9 @@ public class DialogueManager : MonoBehaviour
     private GameObject relationshipBadge;
     private RectTransform relationshipHeart;
     private TMP_Text relationshipText;
+    // An emotion that gates what the NPC will do (Stelle's fear), shown
+    // under the heart. PR #9 playtest: "what is Stelle's fear, where is it?"
+    private TMP_Text moodText;
     private string badgeNpcId;
     private int badgeShownValue = -1;
     private float badgePulseStart = -10f;
@@ -711,6 +714,23 @@ public class DialogueManager : MonoBehaviour
         relationshipText.color = new Color(1f, 0.9f, 0.9f);
         relationshipText.raycastTarget = false;
 
+        GameObject mood = new GameObject("Mood", typeof(RectTransform));
+        mood.layer = dialoguePanel.layer;
+        mood.transform.SetParent(relationshipBadge.transform, false);
+        RectTransform moodRect = mood.GetComponent<RectTransform>();
+        moodRect.anchorMin = new Vector2(0f, 0f);
+        moodRect.anchorMax = new Vector2(1f, 0f);
+        moodRect.pivot = new Vector2(1f, 1f);
+        moodRect.anchoredPosition = new Vector2(0f, -2f);
+        moodRect.sizeDelta = new Vector2(60f, 26f);
+        moodText = mood.AddComponent<TextMeshProUGUI>();
+        moodText.font = nameText.font;
+        moodText.fontSize = 18f;
+        moodText.alignment = TextAlignmentOptions.Right;
+        moodText.enableWordWrapping = false;
+        moodText.raycastTarget = false;
+        moodText.text = string.Empty;
+
         relationshipBadge.SetActive(false);
     }
 
@@ -757,6 +777,41 @@ public class DialogueManager : MonoBehaviour
         float t = (Time.unscaledTime - badgePulseStart) / 0.4f;
         float pulse = t >= 0f && t < 1f ? Mathf.Sin(t * Mathf.PI) * 0.35f : 0f;
         relationshipHeart.localScale = Vector3.one * (1f + pulse);
+        UpdateMood();
+    }
+
+    private static readonly Dictionary<string, string> MoodLabels = new Dictionary<string, string>
+    {
+        { "fear", "ความกลัว" }, { "homesickness", "คิดถึงบ้าน" }, { "anger", "ความโกรธ" },
+    };
+
+    /// <summary>The emotions this NPC's profile says change what they will do (emotionHintCaps).</summary>
+    public static string MoodLine(string npcId, GameState state, out float strongest)
+    {
+        strongest = 0f;
+        NpcProfileData profile = KnowledgeLibrary.GetNpc(npcId);
+        if (profile == null || profile.emotionHintCaps == null || state == null) return string.Empty;
+        var line = new System.Text.StringBuilder();
+        foreach (var cap in profile.emotionHintCaps)
+        {
+            if (cap == null || string.IsNullOrWhiteSpace(cap.emotionId) || !state.HasNpcEmotion(npcId, cap.emotionId)) continue;
+            float value = Mathf.Clamp(state.GetNpcEmotion(npcId, cap.emotionId), 0f, 100f);
+            strongest = Mathf.Max(strongest, value);
+            string label;
+            if (!MoodLabels.TryGetValue(cap.emotionId, out label)) label = cap.emotionId;
+            if (line.Length > 0) line.Append("  ");
+            line.Append(label).Append(' ').Append(Mathf.RoundToInt(value)).Append("/100");
+        }
+        return line.ToString();
+    }
+
+    private void UpdateMood()
+    {
+        if (moodText == null) return;
+        float strongest;
+        string line = MoodLine(badgeNpcId, GameState.Instance, out strongest);
+        if (moodText.text != line) moodText.text = line;
+        moodText.color = Color.Lerp(new Color(0.82f, 0.88f, 0.96f), new Color(1f, 0.45f, 0.4f), strongest / 100f);
     }
 
     private void ShowEmotion(string speakerId, string emotionId)
