@@ -20,7 +20,7 @@ using UnityEngine.TestTools;
 /// short"). What the player would read at each step goes to
 /// Logs/Walkthrough.txt.
 /// </summary>
-public class GameplayWalkthroughTests
+public partial class GameplayWalkthroughTests
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private readonly List<string> report = new List<string>();
@@ -102,6 +102,8 @@ public class GameplayWalkthroughTests
     private readonly List<string> problems = new List<string>();
     private readonly HashSet<string> seen = new HashSet<string>();
     private string lastKeypadMessage = string.Empty;
+    /// <summary>Set by the live AI test: typed chat at every stop of the sweep.</summary>
+    private System.Func<string, NPCInteraction, string, IEnumerator> chatHook;
 
     private void Problem(string what) { problems.Add(what); Log("   !! " + what); }
 
@@ -168,6 +170,7 @@ public class GameplayWalkthroughTests
             CheckShown(room + " talk " + npc.name, lines);
             Log("   talk " + npc.name + ": " + string.Join(" / ", lines.Select(StoryMarkup.Plain)));
             if (lines.Length == 0) Problem(room + " " + npc.name + " says nothing");
+            if (chatHook != null) yield return chatHook(room, npc, when);
             RoomTransitionManager.CloseRoomOverlays(); yield return null;
         }
     }
