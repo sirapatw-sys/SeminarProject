@@ -1,0 +1,198 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a145469a2df4a5fb1bc22cdb430eca6, type: 3}
+  m_Name: Room04_Truth
+  m_EditorClassIdentifier:
+  deductionId: room04_truth
+  title: "ความจริงของคืนนี้"
+  questions:
+  - questionId: q1
+    prompt: "ใครเขียนข้อความหลังภาพวาด?"
+    options:
+    - optionId: me
+      text: "ตัวผมเองในรอบก่อน"
+      correct: 1
+      acceptedEvidence:
+      - same_handwriting
+      - door_tally
+      - chest_tally
+      - eighth_mark
+      - secret:Sena.sena_tally
+      wrongFeedback: ""
+    - optionId: arthur
+      text: "อาร์เธอร์ เวลส์ เจ้าของห้อง"
+      correct: 0
+      acceptedEvidence:
+      - family_photo
+      - ledger_wells
+      wrongFeedback: "ไม่ใช่อาร์เธอร์... ลายมือนั่นของผมเอง ดูรอยขีดกับสมุดบนโต๊ะอีกที"
+    - optionId: alice
+      text: "อลิซ"
+      correct: 0
+      acceptedEvidence: []
+      wrongFeedback: "ไม่ใช่อลิซ... ลายมือนั่นของผมเอง ดูรอยขีดกับสมุดบนโต๊ะอีกที"
+    - optionId: sena
+      text: "เซนะ"
+      correct: 0
+      acceptedEvidence:
+      - chest_tally
+      wrongFeedback: "ไม่ใช่นางฟ้า... นางแค่นับเรา ลายมือนั่นของผมเอง"
+    requiredEvidenceCount: 2
+  - questionId: q2
+    prompt: "ใครหยุดนาฬิกาทุกเรือนไว้ที่ตีสาม?"
+    options:
+    - optionId: lily
+      text: "ลิลี่ เด็กหญิงในภาพวาด"
+      correct: 1
+      acceptedEvidence:
+      - wall_clock_three
+      - stopped_clock
+      - secret:Stelle.stelle_saw_girl
+      - mirror_message
+      wrongFeedback: ""
+    - optionId: sena
+      text: "เซนะ"
+      correct: 0
+      acceptedEvidence:
+      - chest_tally
+      - meaning_of_tomorrow
+      wrongFeedback: "ไม่ใช่เซนะ... นางเฝ้าประตู ไม่ได้เฝ้าเวลา นาฬิกาหยุดทุกห้องที่เด็กคนนั้นเคยอยู่"
+    - optionId: rina
+      text: "รินะ"
+      correct: 0
+      acceptedEvidence: []
+      wrongFeedback: "ไม่ใช่รินะ... ใครกันที่เขียนบนกระจกว่าเพลงของหนูหายไป"
+    requiredEvidenceCount: 2
+  - questionId: q3
+    prompt: "ทำไมคืนนี้ถึงไม่จบ?"
+    options:
+    - optionId: waiting
+      text: "ลิลี่ยังรอพ่อที่สัญญาว่าจะกลับก่อนตีสาม"
+      correct: 1
+      acceptedEvidence:
+      - family_photo
+      - ledger_wells
+      - floor_papers_1951
+      - girl_portrait
+      - secret:Rina.rina_forgetting
+      - lily_drawing
+      - pocket_watch_found
+      wrongFeedback: ""
+    - optionId: revenge
+      text: "ผีต้องการแก้แค้น"
+      correct: 0
+      acceptedEvidence:
+      - mirror_message
+      wrongFeedback: "ไม่ใช่การแก้แค้น... หลังรูปถ่ายบนตู้เขียนว่า 'พ่อจะกลับก่อนตีสาม'"
+    - optionId: trapped
+      text: "เซนะขังเราไว้"
+      correct: 0
+      acceptedEvidence:
+      - chest_tally
+      wrongFeedback: "เซนะไม่ได้ขังเรา... ใครกันที่ยังรอใครอยู่ในบ้านหลังนี้"
+    requiredEvidenceCount: 2
+  - questionId: q4
+    prompt: "ต้องทำอะไรให้เช้ามาถึง?"
+    options:
+    - optionId: tell_her
+      text: "บอกลิลี่ว่าการรอจบได้แล้ว และพรุ่งนี้มีคนกลับมา"
+      correct: 1
+      acceptedEvidence:
+      - flag:alice_brother_unlocked
+      - flag:lullaby_finished
+      - flag:pocket_watch_running
+      - meaning_of_tomorrow
+      wrongFeedback: ""
+    - optionId: break
+      text: "ทำลายนาฬิกาทุกเรือน"
+      correct: 0
+      acceptedEvidence:
+      - wall_clock_three
+      wrongFeedback: "ทำลายนาฬิกาไม่ช่วยอะไร... นาฬิกาพกที่ยังเดินคือคำตอบ"
+    - optionId: run
+      text: "หนีออกทางประตูให้ทันก่อนตีสาม"
+      correct: 0
+      acceptedEvidence: []
+      wrongFeedback: "หนีไม่พ้นหรอก... เราลองหนีมาเจ็ดคืนแล้ว"
+    requiredEvidenceCount: 2
+  evidenceLabels:
+  - evidenceId: flag:alice_brother_unlocked
+    title: "เรื่องน้องชายของอลิซ"
+  - evidenceId: flag:lullaby_finished
+    title: "เพลงกล่อมที่เล่นจนจบ"
+  - evidenceId: flag:pocket_watch_running
+    title: "นาฬิกาพกที่ยังเดิน"
+  - evidenceId: secret:Sena.sena_tally
+    title: "เซนะนับพวกเราเจ็ดครั้ง"
+  - evidenceId: secret:Stelle.stelle_saw_girl
+    title: "สเตลเห็นเด็กหญิงหน้ากระจก"
+  - evidenceId: secret:Rina.rina_forgetting
+    title: "รินะลืมตัวเองไปทีละนิด"
+  endings:
+  - endingId: true_morning
+    requiredCorrect: [q1, q2, q3, q4]
+    conditions:
+    - type: 0
+      targetId: alice_brother_unlocked
+      amount: 0
+    actions:
+    - type: 0
+      targetId: night_ended
+      amount: 0
+      text: 
+    - type: 0
+      targetId: ending.true_morning
+      amount: 0
+      text: 
+    scene: {fileID: 11400000, guid: 5704a1c0de0c4a0b9d1e2f3a4b5c6d0f, type: 2}
+    loopsBack: 0
+    endsGame: 1
+    closingCard: "เช้าวันใหม่\n\nทุกคนลืมตาขึ้นในเช้าวันที่ 4 กรกฎาคม 2001\nและในบ้านหลังนั้น นาฬิกาทุกเรือนเดินต่อไปอย่างเงียบๆ\n\n— จบ —"
+    epilogues:
+    - npcId: Alice
+      closeAtLeast: 60
+      closeLine: "[อลิซยิ้มน้อยๆ เป็นครั้งแรก: '...ขอบใจนะ ไปถึงบ้านแล้วจะโทรหา']"
+      distantLine: "[อลิซพยักหน้าสั้นๆ แล้วรีบเดินกลับบ้าน]"
+    - npcId: Rina
+      closeAtLeast: 60
+      closeLine: "[รินะ: 'รินะ ทาคาฮาชิ ...ฉันจำนามสกุลตัวเองได้แล้ว ขอบใจที่ไม่ทิ้งกัน']"
+      distantLine: "[รินะมองท้องฟ้าอยู่นาน แล้วพึมพำชื่อตัวเองซ้ำๆ]"
+    - npcId: Stelle
+      closeAtLeast: 60
+      closeLine: "[สเตล: 'ครั้งหน้าสเตลจะร้องเพลงนั้นให้ฟังทั้งเพลงเลยนะคะ!']"
+      distantLine: "[สเตลเกาะแขนรินะแน่น แล้วพึมพำขอบคุณเบาๆ]"
+  - endingId: partial_dawn
+    requiredCorrect: [q2, q3, q4]
+    conditions: []
+    actions:
+    - type: 0
+      targetId: night_ended
+      amount: 0
+      text: 
+    - type: 0
+      targetId: ending.partial_dawn
+      amount: 0
+      text: 
+    scene: {fileID: 11400000, guid: 5704a1c0de0c4a0b9d1e2f3a4b5c6d10, type: 2}
+    loopsBack: 0
+    endsGame: 1
+    closingCard: "รุ่งสางที่ไม่ครบ\n\nเช้ามาถึงแล้ว ...แต่ไม่ใช่สำหรับทุกคน\n\n— จบ —"
+    epilogues: []
+  - endingId: loop_again
+    requiredCorrect: []
+    conditions: []
+    actions: []
+    scene: {fileID: 11400000, guid: 5704a1c0de0c4a0b9d1e2f3a4b5c6d11, type: 2}
+    loopsBack: 1
+    endsGame: 0
+    closingCard: "นาฬิกาตีสาม...\nคุณลืมตาขึ้นในห้องทำงานอีกครั้ง"
+    epilogues: []

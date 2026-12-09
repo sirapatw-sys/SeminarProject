@@ -51,7 +51,9 @@ public class InteractionSystem : MonoBehaviour
         { result.Message = "ตรงนี้ต้องให้เธอเป็นคนลงมือเอง ฉันช่วยดูหรือรอข้าง ๆ ได้นะ"; return result; }
         string message;
         result.Success = Execute(data, out message, null, npcId);
-        result.Message = result.Success && !string.IsNullOrWhiteSpace(data.companionMessage) ? data.companionMessage : message;
+        // An NPC says this aloud (and may remember it): words only, no markup.
+        result.Message = MysteryGame.Knowledge.StoryMarkup.Plain(
+            result.Success && !string.IsNullOrWhiteSpace(data.companionMessage) ? data.companionMessage : message);
         return result;
     }
     private static bool IsPlayerPuzzleStep(InteractionData data)
@@ -74,6 +76,16 @@ public class InteractionSystem : MonoBehaviour
         if (data.inputPuzzle != null && !data.inputPuzzle.TrySolve(state, answer))
         {
             responseMessage = data.inputPuzzle.failureMessage;
+            // A wrong answer (not a puzzle that was already solved) is what
+            // the hint selector reads as "the player is stuck here".
+            if (!string.IsNullOrWhiteSpace(data.interactionId) &&
+                !string.IsNullOrWhiteSpace(answer) &&
+                !state.HasFlag(data.inputPuzzle.solvedFlag))
+            {
+                state.AddCounter(CounterIds.Attempts(data.interactionId), 1);
+                responseMessage = data.inputPuzzle.FailureMessageAfter(
+                    state.GetCounter(CounterIds.Attempts(data.interactionId)));
+            }
             Publish(data, false, actorNpcId);
             return false;
         }

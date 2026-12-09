@@ -310,6 +310,7 @@ namespace MysteryGame.Tests
             State.SetFlag("music_box_needs_key");
             State.SetFlag("found_winding_key");
             State.SetFlag("ghost_lullaby_played");
+            State.SetFlag("opened_toy_chest"); State.SetFlag("stelle_sang_verse"); State.SetFlag("lullaby_finished");
             Assert.That(LoadEvent("Stelle_Hurt_Event").CanTrigger(State), Is.True);
             Assert.That(LoadEvent("Stelle_Relief_Event").CanTrigger(State), Is.False);
 
@@ -366,13 +367,13 @@ namespace MysteryGame.Tests
         [Test]
         public void EveryNpcCanCallThePlayerOverAboutATopicOfItsOwn()
         {
-            string[] scenes = { "Room01", "Room02", "Room03" };
+            string[] scenes = { "Room01", "Room02", "Room03", "Room04" };
             var homes = new Dictionary<string, string[]>
             {
                 { "Alice", scenes },
                 { "Sena", new[] { "Room02" } },
-                { "Rina", new[] { "Room03" } },
-                { "Stelle", new[] { "Room03" } },
+                { "Rina", new[] { "Room03", "Room04" } },
+                { "Stelle", new[] { "Room03", "Room04" } },
             };
 
             foreach (KeyValuePair<string, string[]> npc in homes)
@@ -427,9 +428,23 @@ namespace MysteryGame.Tests
         }
 
         [Test]
+        public void ASavedKkuModelThatKkuRemovedFallsBackToTheDefault()
+        {
+            // PR #9 playtest (2026-12-06): gpt-5.6-terra is gone from IntelSphere.
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel("gpt-5.6-terra"), Is.True);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel("gpt-5.6-luna"), Is.True);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel(AiDialogueGenerator.DefaultKkuModel), Is.False);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel("qwen3.8-27b"), Is.False);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel(null), Is.False);
+        }
+
+        [Test]
         public void KkuModelsAreGroupedByTheirMaker()
         {
-            Assert.That(AiSettingsPanel.VendorOf(AiDialogueGenerator.DefaultKkuModel), Is.EqualTo("OpenAI"));
+            Assert.That(AiSettingsPanel.VendorOf(AiDialogueGenerator.DefaultKkuModel), Is.EqualTo("Google"));
+            Assert.That(AiSettingsPanel.VendorOf("gpt-5.6-terra"), Is.EqualTo("OpenAI"));
+            Assert.That(AiSettingsPanel.VendorOf("medgemma2-26b"), Is.EqualTo("Google"));
+            Assert.That(AiSettingsPanel.VendorOf("glm-5.2-maas"), Is.EqualTo("Z.ai"));
             Assert.That(AiSettingsPanel.VendorOf("claude-sonnet-5"), Is.EqualTo("Anthropic"));
             Assert.That(AiSettingsPanel.VendorOf("gemini-3.8-flash"), Is.EqualTo("Google"));
             Assert.That(AiSettingsPanel.VendorOf("qwen3.7-max"), Is.EqualTo("Qwen"));

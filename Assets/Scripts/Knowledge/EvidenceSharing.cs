@@ -8,7 +8,10 @@ namespace MysteryGame.Knowledge
     public class EvidenceShareResult
     {
         public RoomFact Fact;
+        /// <summary>Clean text: the reaction's face tag is in <see cref="Emotion"/>.</summary>
         public string Reply;
+        /// <summary>The face the reaction asks for (from a tag such as [Stelle:cry]), or null.</summary>
+        public string Emotion;
         public bool AlreadyShared;
         public bool JournalEntryAdded;
         public int RelationshipDelta;
@@ -28,6 +31,12 @@ namespace MysteryGame.Knowledge
         private static string Encode(string id)
         {
             return Uri.EscapeDataString(id ?? string.Empty).Replace(".", "%2E");
+        }
+
+        /// <summary>Set once a reaction's actions have run (one flag per reaction, by list position).</summary>
+        public static string ReactionFlag(string npcId, string roomId, string factId, int reactionIndex)
+        {
+            return "evidence." + Encode(npcId) + "." + Encode(roomId) + "." + Encode(factId) + ".reaction" + reactionIndex;
         }
 
         public static string AnySharedFlag(string npcId, string roomId)
@@ -51,6 +60,9 @@ namespace MysteryGame.Knowledge
             if (room == null || npc == null || room.facts == null) return available;
             foreach (var fact in room.facts)
                 if (CanShare(fact, npc, state)) available.Add(fact);
+            // Then evidence carried from other rooms, after this room's own.
+            foreach (var entry in CaseFile.Revealed(state))
+                if (entry.Room != room && CanShare(entry.Fact, npc, state)) available.Add(entry.Fact);
             return available;
         }
 
@@ -67,21 +79,44 @@ namespace MysteryGame.Knowledge
         {
             result = null;
             if (state == null) return false;
-            var room = KnowledgeLibrary.GetRoom(state.GetCurrentScene());
+            var current = KnowledgeLibrary.GetRoom(state.GetCurrentScene());
             var npc = KnowledgeLibrary.GetNpc(npcId);
-            var fact = room != null ? room.FindFact(factId) : null;
-            if (npc == null || !CanShare(fact, npc, state)) return false;
+            // The fact's own room keys the shared flag, so showing carried
+            // evidence again in a later room is still a repeat, not a reward.
+            RoomKnowledgeData room = current;
+            var fact = current != null ? current.FindFact(factId) : null;
+            CaseEntry carried;
+            if (fact == null && CaseFile.TryFind(factId, out carried) && carried.Fact.carryAcrossRooms)
+            {
+                room = carried.Room;
+                fact = carried.Fact;
+            }
+            if (npc == null || room == null || !CanShare(fact, npc, state)) return false;
 
             bool repeated = HasBeenShared(state, npc.npcId, room.roomId, fact.factId);
             EvidenceReaction reaction = null;
+            int reactionIndex = -1;
             if (npc.evidenceReactions != null)
-                foreach (var candidate in npc.evidenceReactions)
+                for (int i = 0; i < npc.evidenceReactions.Count; i++)
+                {
+                    var candidate = npc.evidenceReactions[i];
                     if (candidate != null && candidate.factId == fact.factId &&
                         ConditionRule.AllHold(candidate.when, state))
-                    { reaction = candidate; break; }
+                    { reaction = candidate; reactionIndex = i; break; }
+                }
 
-            string interpretation = reaction != null
-                ? (repeated ? reaction.repeatReply : reaction.reply) : null;
+            // A reaction's actions run once, the first time that reaction
+            // matches: showing the same clue again after the NPC's state has
+            // changed (calmer, closer) can still unlock what it gates.
+            string reactionFlag = reaction != null ? ReactionFlag(npc.npcId, room.roomId, fact.factId, reactionIndex) : null;
+            bool freshActions = reaction != null && reaction.actions != null && reaction.actions.Count > 0 &&
+                !state.HasFlag(reactionFlag);
+
+            // The journal, the conversation log, the AI's context and every
+            // chat that shows this reply get it without the face tag.
+            string emotion;
+            string interpretation = FaceTags.Remove(reaction != null
+                ? (repeated && !freshActions ? reaction.repeatReply : reaction.reply) : null, out emotion);
             if (string.IsNullOrWhiteSpace(interpretation))
                 interpretation = repeated
                     ? "หลักฐานนี้ฉันดูแล้ว เรายังกลับมาทบทวนด้วยกันได้"
@@ -91,6 +126,7 @@ namespace MysteryGame.Knowledge
                 Fact = fact,
                 AlreadyShared = repeated,
                 Reply = fact.statement + "\n\n" + interpretation,
+                Emotion = emotion,
             };
 
             if (!repeated)
@@ -106,6 +142,11 @@ namespace MysteryGame.Knowledge
                 result.JournalEntryAdded = state.AddJournalEntry(
                     SharedFlag(npc.npcId, room.roomId, fact.factId),
                     "คุยเรื่อง " + fact.EvidenceTitle + " กับ " + npc.displayName, result.Reply);
+            }
+            if (freshActions)
+            {
+                state.SetFlag(reactionFlag);
+                foreach (var action in reaction.actions) action?.Execute(state);
             }
             if (recordConversation)
             {

@@ -20,20 +20,52 @@ MonoBehaviour:
   personalGoal: "ออกไปจากตึกนี้ให้ได้ และพยายามไม่แสดงออกว่ากลัว"
   portrait: {fileID: 21300000, guid: ab111111111111111111111111111111, type: 3}
   initialRelationship: 50
-  emotions: []
+  emotions:
+  - emotionId: "neutral"
+    meaning: "สีหน้าปกติ นิ่งๆ"
+    sprite: {fileID: 21300000, guid: 4ccf689c1c13f0a6ab93f91d70904674, type: 3}
+    aliases: []
+  - emotionId: "happy"
+    meaning: "ดีใจ ยิ้ม พอใจ"
+    sprite: {fileID: 21300000, guid: 9dd183c37c00a1dd14d482654da1394c, type: 3}
+    aliases: []
+  - emotionId: "sad"
+    meaning: "เศร้า เสียใจ น้อยใจ"
+    sprite: {fileID: 21300000, guid: 47ccd5c558f5e69d5f85dd0a411d98a3, type: 3}
+    aliases: []
+  - emotionId: "angry"
+    meaning: "โกรธ ไม่พอใจ"
+    sprite: {fileID: 21300000, guid: 32849fa092df67bcd31b2c967d55cdfe, type: 3}
+    aliases: []
+  - emotionId: "surprised"
+    meaning: "ตกใจ ประหลาดใจ"
+    sprite: {fileID: 21300000, guid: 9db7b329934e0ea96a568e1033a1387e, type: 3}
+    aliases: []
+  - emotionId: "thinking"
+    meaning: "ครุ่นคิด กำลังหาคำตอบ"
+    sprite: {fileID: 21300000, guid: fc6963865ad4b9d57aee46b1cc213221, type: 3}
+    aliases: []
+  - emotionId: "nervous"
+    meaning: "กังวล ประหม่า"
+    sprite: {fileID: 21300000, guid: 4965258755edea6025d405482dfbb6c6, type: 3}
+    aliases: []
+  - emotionId: "embarrassed"
+    meaning: "เขิน อาย"
+    sprite: {fileID: 21300000, guid: fa165e8b72ea11484a7275f909ccff40, type: 3}
+    aliases: []
   backstory:
   - factId: "alice_memory"
     when: []
-    statement: "จำไม่ได้ว่ามาอยู่ในตึกนี้ได้อย่างไร ความจำสุดท้ายคือกำลังเดินกลับบ้านตอนหัวค่ำ"
+    statement: "จำไม่ได้ว่ามาอยู่ในตึกนี้ได้อย่างไร ความจำสุดท้ายคือกำลังเดินกลับบ้านตอนฝนเริ่มตกหนัก มีคนที่บ้านโทรมาถามว่าจะถึงกี่โมง"
     protectedTerms:
-    - "เดินกลับบ้านตอนหัวค่ำ"
+    - "เดินกลับบ้านตอนฝนเริ่มตกหนัก"
   secrets:
   - factId: "alice_brother"
     when:
-    - type: 4
-      targetId: "Alice"
+    - type: 0
+      targetId: "alice_brother_unlocked"
       secondaryId: ""
-      amount: 70
+      amount: 0
     statement: "มีน้องชายตัวเล็กรออยู่ที่บ้านคนเดียว อลิซกลัวว่าน้องจะอยู่ไม่ได้ถ้าไม่มีเธอ นั่นคือเหตุผลที่รีบอยากออกไปมากกว่าที่แสดงออก"
     protectedTerms:
     - "น้องชาย"
@@ -45,11 +77,21 @@ MonoBehaviour:
   situationalNotes:
   - when:
     - type: 0
+      targetId: "ghost_lullaby_played"
+      secondaryId: ""
+      amount: 0
+    - type: 1
+      targetId: "lullaby_finished"
+      secondaryId: ""
+      amount: 0
+    note: "เพลงจากกล่องดนตรีสะดุดหยุดกลางท่อน เทียนกลับเป็นสีฟ้า อลิซขนลุกแต่ทำเป็นนิ่ง และคิดว่าคงมีใครรอฟังท่อนที่เหลือ"
+  - when:
+    - type: 0
       targetId: "room03_entered"
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "ตอนนี้อยู่ใน Room03 ห้องรับแขกร้างที่มีผี ห้องแรกเป็นแค่ห้องทำงานธรรมดา ห้องที่สองเป็นหอสมุดเก่า แต่ห้องนี้ต่างออกไป — หนาวผิดธรรมชาติ เทียนเป็นสีฟ้า และมีบางอย่างที่ไม่ใช่คนอยู่ด้วย อลิซขนลุกและกลัวจริงๆ แต่ปากแข็งไม่ยอมรับ พูดเสียงเบาลงและยืนใกล้ผู้เล่นกว่าปกติ"
@@ -59,7 +101,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "ผีในห้องนี้สงบลงแล้วตั้งแต่กล่องดนตรีเริ่มเล่นเพลงกล่อมเด็ก (เพลงยังเล่นอยู่แผ่วๆ ตลอด ห้ามพูดว่าเพลงหยุด จบ หรือห้องเงียบลงแล้ว) อลิซโล่งใจแต่ทำเป็นไม่สนใจ"
@@ -189,7 +231,73 @@ MonoBehaviour:
   - factId: "ghost_calmed"
     when:
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
+      secondaryId: ""
+      amount: 0
+  - factId: "door_chain_plaque"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room01.door_chain_plaque.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "door_tally"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room01.door_tally.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "wall_clock_three"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room01.wall_clock_three.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "family_photo"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room01.family_photo.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "floor_papers_1951"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room01.floor_papers_1951.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "door_chain_code"
+    when:
+    - type: 0
+      targetId: "saw_door_chain"
+      secondaryId: ""
+      amount: 0
+  - factId: "ledger_wells"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room02.ledger_wells.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "chest_tally"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room02.chest_tally.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "watch_manual"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room02.watch_manual.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "meaning_of_tomorrow"
+    when:
+    - type: 0
+      targetId: "evidence.Alice.Room02.meaning_of_tomorrow.shared"
+      secondaryId: ""
+      amount: 0
+  - factId: "clockwork_code"
+    when:
+    - type: 0
+      targetId: "inspected_clockwork"
       secondaryId: ""
       amount: 0
   forbiddenFactIds: []
@@ -252,6 +360,38 @@ MonoBehaviour:
     reply: "...ได้ของจริงมาแล้วสินะ เก็บไว้ให้ดี แล้วค่อยดูว่าเราทำขั้นไหนต่อได้"
     repeatReply: "ฉันเห็นกุญแจนี้แล้ว เก็บไว้กับเธอเถอะ ไม่ต้องส่งให้ฉัน"
     relationshipDelta: 1
+  - factId: family_photo
+    when:
+    - type: 4
+      targetId: Alice
+      amount: 40
+    reply: "...เด็กในรูปรอพ่ออยู่สินะ ที่บ้านฉันก็มีคนตัวเล็กๆ รอฉันอยู่เหมือนกัน ...ช่างเถอะ ไม่ได้สำคัญอะไรหรอก"
+    repeatReply: "รูปนี้ฉันดูแล้ว ...ถ้าอยากรู้เรื่องที่บ้านฉัน ถามตรงๆ ก็ได้"
+    relationshipDelta: 2
+    actions:
+    - type: 0
+      targetId: alice_brother_unlocked
+      amount: 0
+      text: 
+    - type: 7
+      targetId: Alice
+      amount: 0
+      text: "Alice เผลอเล่าว่ามีคนตัวเล็กๆ รออยู่ที่บ้าน หลังเห็นรูปเด็กหญิงที่รอพ่อ"
+  - factId: family_photo
+    when: []
+    reply: "...รูปเก่ามาก เด็กคนนี้ดูเหมือนกำลังรอใครสักคน"
+    repeatReply: "ฉันดูรูปนี้แล้ว"
+    relationshipDelta: 1
+  - factId: door_tally
+    when: []
+    reply: "...เจ็ดเส้น ถ้าเป็นการนับคืน ก็แปลว่ามีคนอยู่ที่นี่มาเจ็ดคืนแล้ว ...ฉันไม่ชอบความคิดนี้เลย"
+    repeatReply: "รอยขีดเจ็ดเส้นนั่นฉันจำได้"
+    relationshipDelta: 1
+  - factId: wall_clock_three
+    when: []
+    reply: "นาฬิกาหยุดตอนตีสาม ...ในห้องนี้ไม่มีอะไรเดินเลยสักอย่าง"
+    repeatReply: "ฉันรู้แล้วว่านาฬิกาหยุดที่ตีสาม"
+    relationshipDelta: 1
   givesHints: 1
   refuseHintLine: ""
   tones:
@@ -313,7 +453,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     replies:
@@ -333,7 +473,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     replies:
@@ -437,7 +577,7 @@ MonoBehaviour:
       targetId: "Alice"
       amount: 0
     replies:
-    - "ระหว่างที่เราแยกกัน สถานการณ์เปลี่ยนไปแล้วสินะ เธอพบอะไรเพิ่มบ้าง"
+    - "เมื่อกี้สถานการณ์เปลี่ยนไปใช่ไหม ฉันเห็นเธอวุ่นอยู่ตั้งนาน เจออะไรเพิ่มบ้าง"
     relationshipDelta: 0
     emotion: ""
   - ruleId: "evidence_promise_kept"
@@ -487,7 +627,7 @@ MonoBehaviour:
     keywords: []
     when: []
     replies:
-    - "กลับมาแล้วเหรอ มีอะไรอยากคุยหรือเปล่า?"
+    - "ว่าไง มีอะไรอยากคุยหรือเปล่า?"
     relationshipDelta: 0
     emotion: ""
   startleLines: []

@@ -167,13 +167,19 @@ namespace MysteryGame.Knowledge
             if (string.IsNullOrWhiteSpace(text)) text = context.CompletedSteps == context.TotalSteps
                 ? "ทำครบทุกขั้นของห้องนี้แล้ว"
                 : "ตอนนี้เรายังไม่มีคำใบ้ที่ยืนยันได้ ลองทบทวนบันทึกที่พบก่อนนะ";
-            bool hint = context.CurrentStep != null &&
+            // A tiered request hints the step chosen from context; a typed
+            // request keeps the first open step and its legacy id format.
+            PuzzleStep step = context.RequestedTier.HasValue ? context.HintTarget : context.CurrentStep;
+            bool hint = step != null &&
                 !string.IsNullOrWhiteSpace(context.DeterministicHint);
+            string level = context.RequestedTier.HasValue
+                ? "T" + (int)context.RequestedTier.Value
+                : context.AllowedHintLevel.ToString();
             return new GeneratedChatReply
             {
                 reply = text, referencedFactIds = Array.Empty<string>(),
-                hintId = hint ? "hint." + context.Room.roomId + "." + context.CurrentStep.stepId +
-                    "." + context.NpcId + "." + context.AllowedHintLevel : null
+                hintId = hint ? "hint." + context.Room.roomId + "." + step.stepId +
+                    "." + context.NpcId + "." + level : null
             };
         }
 
@@ -462,8 +468,22 @@ namespace MysteryGame.Knowledge
             string expanded = input.reply.Replace(HintToken, authored.reply);
             if (expanded.Length > 1200) return false;
             grounded = new GeneratedChatReply { reply = expanded, hintId = authored.hintId,
-                referencedFactIds = Array.Empty<string>(), relationshipDelta = 0, playerTone = "neutral", emotion = input.emotion };
+                referencedFactIds = Array.Empty<string>(), relationshipDelta = 0, playerTone = "neutral", emotion = input.emotion,
+                gesture = Gesture(context, input.gesture), intensity = Intensity(input.intensity) };
             reason = null; return true;
+        }
+
+        /// <summary>The gesture id when this NPC has it, otherwise empty (the model only proposes).</summary>
+        public static string Gesture(NpcKnowledgeContext context, string gestureId)
+        {
+            GestureCue cue = context != null && context.Npc != null ? context.Npc.FindGesture(gestureId) : null;
+            return cue != null ? cue.gestureId : string.Empty;
+        }
+
+        /// <summary>1 to 3; anything missing or out of range becomes 2 (normal).</summary>
+        public static int Intensity(int value)
+        {
+            return value >= 1 && value <= 3 ? value : 2;
         }
 
         private static bool ContainsWord(string text, string term)
@@ -527,7 +547,8 @@ namespace MysteryGame.Knowledge
                 !Validate(context, reply.referencedFactIds, new[] { reply.reply }, out reason)) return false;
             grounded = new GeneratedChatReply { reply = ExpandFacts(context, reply.reply),
                 referencedFactIds = reply.referencedFactIds, relationshipDelta = reply.relationshipDelta,
-                emotion = reply.emotion, playerTone = reply.playerTone };
+                emotion = reply.emotion, playerTone = reply.playerTone,
+                gesture = Gesture(context, reply.gesture), intensity = Intensity(reply.intensity) };
             return true;
         }
 

@@ -14,33 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   interactionId: "wind_music_box"
   displayName: "กล่องดนตรีเก่า (Music Box)"
-  interactionMessage: "คุณเสียบที่ไขลานแล้วหมุนช้าๆ... กริ๊ก กริ๊ก\nเพลงกล่อมเด็กแผ่วๆ ดังขึ้น ตุ๊กตานักบัลเล่ต์เริ่มหมุน\nเปลวเทียนสีฟ้าค่อยๆ กลับเป็นสีส้มทีละเล่ม เก้าอี้โยกหยุดนิ่ง แล้วเสียงกระซิบเบาๆ ก็ดังข้างหู: 'ขอบคุณนะ... ฝันดี'\nจากฝั่งขวาบนของห้อง มีเสียงสลักประตูดังคลิก"
+  interactionMessage: "คุณเสียบที่ไขลานแล้วหมุนช้าๆ... กริ๊ก กริ๊ก\nเพลงกล่อมเด็กแผ่วๆ ดังขึ้น ตุ๊กตานักบัลเล่ต์เริ่มหมุน เปลวเทียนสีฟ้าเริ่มอุ่นเป็นสีส้ม\nแต่พอถึงกลางท่อน เพลงก็สะดุดหยุดกึก เทียนกลับเป็นสีฟ้าเหมือนเดิม\n[[เหมือนมีใครยังรอฟังท่อนที่เหลืออยู่]]
+ตรงโซฟา [[สเตลขยับปากตามทำนองเบาๆ]] ก่อนจะรีบเอามือปิดปากไว้"
   failureMessage: "ที่ไขลานยังหายไปอยู่ รูเสียบมีคราบเขม่าดำติดอยู่ เหมือนเขม่าในเตาผิงฝั่งซ้าย"
   repeatable: 0
-  alreadyCompletedMessage: "กล่องดนตรีบรรเลงเพลงกล่อมเด็กแผ่วๆ ตุ๊กตานักบัลเล่ต์หมุนช้าลงเรื่อยๆ ราวกับกำลังจะหลับ"
+  alreadyCompletedMessage: "กล่องดนตรีเงียบอยู่ เพลงสะดุดหยุดกลางท่อนทุกครั้ง"
   conditions:
   - type: 2
     targetId: "winding_key"
     secondaryId: ""
     amount: 0
   actions:
-  - type: 3
-    targetId: "winding_key"
-    secondaryId: ""
-    amount: 0
-    text: ""
   - type: 0
     targetId: "ghost_lullaby_played"
     secondaryId: ""
     amount: 0
     text: ""
   - type: 0
-    targetId: "room03_door_unlocked"
-    secondaryId: ""
-    amount: 0
-    text: ""
-  - type: 6
-    targetId: "chapter01_complete"
+    targetId: "lullaby_stalled"
     secondaryId: ""
     amount: 0
     text: ""
@@ -56,5 +47,5 @@ MonoBehaviour:
   transitionMessage: ""
   endsDemo: 0
   scareOnSuccess: 0
-  successClip: {fileID: 8300000, guid: 80ebadfe7d154befbab182837d807189, type: 3}
+  successClip: {fileID: 8300000, guid: 5703a1c0de0c4a0b9d1e2f3a4b5c6d0a, type: 3}
   successClipVolume: 0.14

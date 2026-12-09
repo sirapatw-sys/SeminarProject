@@ -24,15 +24,39 @@ MonoBehaviour:
   - emotionId: "shock"
     meaning: "ตกใจสุดขีด — มีอะไรโผล่มา เสียงดัง หรือพูดถึงผีขึ้นมากะทันหัน"
     sprite: {fileID: 21300000, guid: 2cabf468adcc49fda9748f57191c240b, type: 3}
+    aliases:
+    - "surprised"
   - emotionId: "flustered"
     meaning: "เขิน ประหม่า หงุดหงิด โวยวาย — โดนแซว โดนชม โดนทัก หรือโดนรินะดุ"
     sprite: {fileID: 21300000, guid: 95a3816570e44a99b40ab45725c993a3, type: 3}
+    aliases:
+    - "embarrassed"
   - emotionId: "cry"
     meaning: "กลัวจนน้ำตาคลอ — เรื่องผีหนักขึ้น หรือรู้สึกโดนทิ้ง"
     sprite: {fileID: 21300000, guid: 2114797cf1374d5ea9542f3f640dd8c4, type: 3}
+    aliases:
+    - "sad"
   - emotionId: "blank"
     meaning: "อึ้ง พูดไม่ออก หรือน้อยใจจนหน้าบึ้ง"
     sprite: {fileID: 21300000, guid: 9652c15088914165992ee06c2a7dcfe9, type: 3}
+    aliases:
+    - "neutral"
+  - emotionId: "happy"
+    meaning: "ดีใจ ยิ้ม พอใจ"
+    sprite: {fileID: 21300000, guid: 36368784e664bedc7fee2266edaa641c, type: 3}
+    aliases: []
+  - emotionId: "angry"
+    meaning: "โกรธ ไม่พอใจ"
+    sprite: {fileID: 21300000, guid: 5d8e1b0e7b7b8ff137b046584847f8b1, type: 3}
+    aliases: []
+  - emotionId: "thinking"
+    meaning: "ครุ่นคิด กำลังหาคำตอบ"
+    sprite: {fileID: 21300000, guid: 2c0f535e7fc89a3a507e4648b2ae27c4, type: 3}
+    aliases: []
+  - emotionId: "nervous"
+    meaning: "กังวล ประหม่า"
+    sprite: {fileID: 21300000, guid: 5c5ea899fc4372de14c2206486105c79, type: 3}
+    aliases: []
   backstory:
   - factId: "stelle_arrival"
     when: []
@@ -43,10 +67,10 @@ MonoBehaviour:
   secrets:
   - factId: "stelle_lullaby"
     when:
-    - type: 4
-      targetId: "Stelle"
+    - type: 0
+      targetId: "stelle_sang_verse"
       secondaryId: ""
-      amount: 55
+      amount: 0
     statement: "สเตลรู้จักเพลงกล่อมเด็กที่ดังในห้องนี้ แม่เคยร้องให้ฟังตอนเด็ก เธอเลยคิดว่าผีในห้องนี้คงเป็นเด็กที่เหงาและนอนไม่หลับ ไม่ใช่ผีร้าย"
     protectedTerms:
     - "แม่เคยร้อง"
@@ -65,6 +89,16 @@ MonoBehaviour:
     - "girl with braids"
   situationalNotes:
   - when:
+    - type: 0
+      targetId: "ghost_lullaby_played"
+      secondaryId: ""
+      amount: 0
+    - type: 1
+      targetId: "lullaby_finished"
+      secondaryId: ""
+      amount: 0
+    note: "เพลงจากกล่องดนตรีสะดุดหยุดกลางท่อน สเตลตกใจเพราะเป็นเพลงที่เธอคุ้นหู แต่ยังกลัวเกินกว่าจะพูดออกมาเอง"
+  - when:
     - type: 5
       targetId: "Stelle"
       secondaryId: ""
@@ -78,7 +112,7 @@ MonoBehaviour:
     note: "สเตลเริ่มไว้ใจผู้เล่นแล้ว พูดเยอะขึ้น ขี้อ้อนขึ้น กล้าช่วยคิด ใส่ emotion ให้ตรงกับอารมณ์ที่แสดงออกจริง"
   - when:
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "อยู่ในห้องที่มีผี สเตลกลัวทุกอย่างในห้องนี้ โดยเฉพาะกระจกบานใหญ่และเก้าอี้โยก"
@@ -88,7 +122,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "ข้อความบนกระจกปรากฏแล้ว สเตลกลัวมาก ถ้าผู้เล่นพูดถึงกระจกหรือผี ให้ตกใจ (shock) หรือเสียงสั่น (cry)"
@@ -116,7 +150,7 @@ MonoBehaviour:
     note: "ตอนทะเลาะกับรินะ ผู้เล่นช่วยไกล่เกลี่ย สเตลรู้สึกปลอดภัยเวลามีผู้เล่นอยู่ด้วย"
   - when:
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "ผีสงบแล้ว เพลงกล่อมเด็กยังเล่นอยู่แผ่วๆ ตลอด (ห้ามพูดว่าเพลงหยุด จบ หรือห้องเงียบลงแล้ว) สเตลโล่งใจจนน้ำตาซึม"
@@ -177,10 +211,53 @@ MonoBehaviour:
   - factId: "ghost_calmed"
     when:
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
   forbiddenFactIds: []
+  evidenceReactions:
+  - factId: torn_lullaby
+    when:
+    - type: 11
+      targetId: Stelle
+      secondaryId: fear
+      amount: 50
+    reply: "[Stelle:cry] ...เพลงนี้ แม่เคยร้องให้สเตลฟังค่ะ ท่อนที่หายไปคือ 'หลับเถิดนะ พรุ่งนี้ใครสักคนจะกลับมา' ...ถ้าไขลานอีกที สเตลจะร้องต่อให้เองค่ะ"
+    repeatReply: "สเตลจำท่อนนั้นได้แล้วค่ะ ไปไขลานกล่องดนตรีอีกทีนะคะ สเตลจะร้องตามค่ะ"
+    relationshipDelta: 3
+    actions:
+    - type: 0
+      targetId: stelle_sang_verse
+      amount: 0
+    - type: 7
+      targetId: Stelle
+      amount: 0
+      text: "สเตลร้องท่อนสุดท้ายของเพลงกล่อมเด็กที่แม่เคยร้องให้ฟัง ให้ผู้เล่นฟัง"
+  - factId: torn_lullaby
+    when:
+    - type: 4
+      targetId: Stelle
+      amount: 55
+    reply: "[Stelle:cry] ...เพลงนี้ แม่เคยร้องให้สเตลฟังค่ะ ท่อนที่หายไปคือ 'หลับเถิดนะ พรุ่งนี้ใครสักคนจะกลับมา' ...ถ้าไขลานอีกที สเตลจะร้องต่อให้เองค่ะ"
+    repeatReply: "สเตลจำท่อนนั้นได้แล้วค่ะ ไปไขลานกล่องดนตรีอีกทีนะคะ สเตลจะร้องตามค่ะ"
+    relationshipDelta: 3
+    actions:
+    - type: 0
+      targetId: stelle_sang_verse
+      amount: 0
+    - type: 7
+      targetId: Stelle
+      amount: 0
+      text: "สเตลร้องท่อนสุดท้ายของเพลงกล่อมเด็กที่แม่เคยร้องให้ฟัง ให้ผู้เล่นฟัง"
+  - factId: torn_lullaby
+    when: []
+    reply: "[Stelle:cry] ฮะ...เพลงนี้... ไม่เอาค่ะ สเตลกลัวเกินกว่าจะร้องตอนนี้ ขอสเตลใจเย็นก่อนนะคะ อยู่ใกล้ๆ สเตลสักพัก แล้วค่อยเอามาให้ดูอีกทีได้ไหมคะ"
+    repeatReply: "[Stelle:cry] ขอโทษค่ะ... สเตลยังกลัวอยู่เลย ขออีกสักพักนะคะ ให้สเตลหายใจลึกๆ ก่อน"
+    relationshipDelta: 0
+  emotionHintCaps:
+  - emotionId: fear
+    above: 70
+    maxTier: 0
   givesHints: 1
   refuseHintLine: "สะ...สเตลไม่แน่ใจค่ะ ขอโทษนะคะ ลองถามรินะดูไหมคะ รินะเก่งกว่าสเตลเยอะเลย"
   tones:
@@ -284,7 +361,7 @@ MonoBehaviour:
     - "กระจก"
     when:
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     replies:
@@ -369,7 +446,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     replies:
-    - "[:shock] เมื่อกี้มีเสียงอะไรดังมาคะ! คุณไม่เป็นไรใช่ไหม!"
+    - "[:flustered] คะ...คุณเจออะไรเพิ่มอีกแล้วเหรอคะ? บอกสเตลด้วยนะคะ สเตลไม่อยากเป็นคนสุดท้ายที่รู้"
     relationshipDelta: 0
     emotion: ""
   - ruleId: "shy"

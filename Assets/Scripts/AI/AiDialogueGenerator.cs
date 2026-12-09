@@ -21,9 +21,25 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
         "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 
     /// <summary>KKU IntelSphere model the game uses unless the player picks another.</summary>
-    public const string DefaultKkuModel = "gpt-5.6-terra";
+    public const string DefaultKkuModel = "gemini-3.8-flash";
 
-    private const string TerraMigrationKey = "ai.model.movedToTerra";
+    /// <summary>
+    /// Models the game once offered for KKU IntelSphere that the service no
+    /// longer lists (checked 2026-12-06). A saved choice of one of these
+    /// moves to <see cref="DefaultKkuModel"/>.
+    /// </summary>
+    private static readonly HashSet<string> RetiredKkuModels = new HashSet<string>
+    {
+        "gpt-5.6-terra", "gpt-5.6-luna", "claude-sonnet-5", "gemini-3.7-flash", "gemini-3.5-flash-lite",
+        "qwen3.7-max", "qwen3.7-plus", "qwen3.6-flash", "deepseek-v4-pro", "deepseek-v4-flash",
+        "llama-4-maverick", "llama-4-scout", "mistral-large-2512", "mistral-medium-3", "mistral-small-2603",
+        "kimi-k3", "minimax-m3", "grok-4.5", "nova-pro-v1", "nova-2-lite-v1",
+    };
+
+    public static bool IsRetiredKkuModel(string id)
+    {
+        return id != null && RetiredKkuModels.Contains(id.Trim());
+    }
 
     public static AiDialogueGenerator Instance { get; private set; }
 
@@ -112,19 +128,14 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
         else if (provider == AiProviderType.KkuIntelsphere)
         {
             apiUrl = KkuChatCompletionsUrl;
-            // gpt-5.6-terra became the default: move an empty model, an
-            // OpenAI-only name KKU does not serve, or the old default over to
-            // it once. Picking luna again after that is respected.
-            bool movedToTerra = PlayerPrefs.GetInt(TerraMigrationKey, 0) == 1;
-            if (string.IsNullOrWhiteSpace(model) || model == "gpt-4o-mini" ||
-                (!movedToTerra && model == "gpt-5.6-luna"))
+            // An empty model, an OpenAI-only name KKU does not serve, or one
+            // KKU has since removed would only ever fail: use the default.
+            if (string.IsNullOrWhiteSpace(model) || model == "gpt-4o-mini" || IsRetiredKkuModel(model))
             {
                 model = DefaultKkuModel;
                 PlayerPrefs.SetString("ai.model", model);
+                PlayerPrefs.Save();
             }
-
-            PlayerPrefs.SetInt(TerraMigrationKey, 1);
-            PlayerPrefs.Save();
         }
         else if (provider == AiProviderType.Gemini)
         {
@@ -729,6 +740,30 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
         return null;
     }
 
+    /// <summary>
+    /// The situation behind a bought hint, for tone only: how much the player
+    /// paid for, how often they failed here, and how the NPC feels. No item,
+    /// fact, place or step name goes in, so it can add nothing to the hint.
+    /// </summary>
+    public static string HintSituationLines(NpcKnowledgeContext knowledge)
+    {
+        var lines = new StringBuilder();
+        if (knowledge == null || !knowledge.RequestedTier.HasValue) return string.Empty;
+        string[] tierNames = { "ใบ้กว้างๆ", "บอกทิศทาง", "บอกว่าอะไรต่อกัน", "บอกวิธีทำ", "เฉลยขั้นนี้" };
+        lines.AppendLine("ผู้เล่นขอคำใบ้ระดับ: " + tierNames[(int)knowledge.RequestedTier.Value]);
+        GameState state = GameState.Instance;
+        PuzzleStep step = knowledge.HintTarget;
+        int failed = state != null && step != null && !string.IsNullOrWhiteSpace(step.interactionId)
+            ? state.GetCounter(CounterIds.Attempts(step.interactionId)) : 0;
+        if (failed > 0) lines.AppendLine("ผู้เล่นลองผิดที่จุดนี้มาแล้ว " + failed + " ครั้ง ให้น้ำเสียงเห็นใจหรือให้กำลังใจตามบุคลิก");
+        if (state != null && knowledge.Npc != null && knowledge.Npc.emotionHintCaps != null)
+            foreach (var cap in knowledge.Npc.emotionHintCaps)
+                if (cap != null && state.HasNpcEmotion(knowledge.NpcId, cap.emotionId))
+                    lines.AppendLine("อารมณ์ตอนนี้ " + cap.emotionId + " = " +
+                        Mathf.RoundToInt(state.GetNpcEmotion(knowledge.NpcId, cap.emotionId)) + "/100");
+        return lines.ToString();
+    }
+
     public static bool ContainsAnyNegative(string text)
     {
         return PlayerIntentClassifier.IsHostile(text);
@@ -780,6 +815,8 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
             hintPrompt.AppendLine("น้ำเสียงตามความสัมพันธ์: " + knowledge.Tone);
             hintPrompt.AppendLine("ระดับที่อนุญาต: " + knowledge.AllowedHintLevel);
             hintPrompt.AppendLine("ข้อมูลคำใบ้ที่ล็อกไว้: " + authoredHint.reply);
+            if (knowledge.RequestedTier.HasValue)
+                hintPrompt.Append(HintSituationLines(knowledge));
             hintPrompt.AppendLine(NpcReplyPolicy.HintStyleContract);
             hintPrompt.AppendLine("ผู้เล่นพูดว่า: " + playerMessage);
             return hintPrompt.ToString();
@@ -1172,10 +1209,12 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
                "\"referencedFactIds\":{\"type\":\"array\"," +
                "\"items\":{\"type\":\"string\"}}," +
                "\"emotion\":{\"type\":\"string\"}," +
+               "\"gesture\":{\"type\":\"string\"}," +
+               "\"intensity\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}," +
                "\"playerTone\":{\"type\":\"string\",\"enum\":[\"hostile\",\"cold\",\"neutral\",\"friendly\",\"kind\"]}" +
                (actions ? ",\"actionQuote\":{\"type\":\"string\"},\"companionAction\":{\"type\":\"string\",\"enum\":[" + enumValues + "]}" : "") + worldSchema + "}," +
                "\"required\":[\"reply\",\"relationshipDelta\"," +
-               "\"referencedFactIds\",\"emotion\",\"playerTone\"" + (actions ? ",\"actionQuote\",\"companionAction\"" : "") +
+               "\"referencedFactIds\",\"emotion\",\"gesture\",\"intensity\",\"playerTone\"" + (actions ? ",\"actionQuote\",\"companionAction\"" : "") +
                (worldSchema.Length > 0 ? ",\"worldIntent\"" : "") + "]," +
                "\"additionalProperties\":false}";
     }
@@ -1183,7 +1222,7 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
     /// <summary>The system instruction for chat-completions providers, which get no schema.</summary>
     public static string CompatibleReplyFormat(IList<string> actionIds)
     {
-        string format = "Return only JSON with reply, relationshipDelta (-15 to 10), referencedFactIds (array of canon fact ids you used) and emotion (one of the listed emotion ids, or an empty string) and playerTone (hostile, cold, neutral, friendly or kind)";
+        string format = "Return only JSON with reply, relationshipDelta (-15 to 10), referencedFactIds (array of canon fact ids you used) and emotion (one of the listed emotion ids, or an empty string) and gesture (one of the listed gesture ids, or an empty string) and intensity (1 subtle, 2 normal, 3 strong, or 0) and playerTone (hostile, cold, neutral, friendly or kind)";
         if (actionIds != null && actionIds.Count > 0)
             format += " and companionAction (exactly one of: " + string.Join(", ", actionIds) + ")" +
                 " and actionQuote (the player's exact words that ask for that action, or an empty string)";
@@ -1291,6 +1330,12 @@ public class GeneratedChatReply
 
     /// <summary>Optional face for the emotion box; empty when none.</summary>
     public string emotion;
+
+    /// <summary>Optional gesture id from the NPC's list; empty when none. Checked before use.</summary>
+    public string gesture;
+
+    /// <summary>How strong the gesture is: 1 subtle, 2 normal, 3 strong (0 = not given).</summary>
+    public int intensity;
 
     /// <summary>
     /// How the AI read the player's message: hostile, cold, neutral,

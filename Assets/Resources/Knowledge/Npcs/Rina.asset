@@ -20,7 +20,39 @@ MonoBehaviour:
   personalGoal: "หาทางออกไปจากที่นี่ให้ได้ และพาสเตลออกไปด้วย แม้จะไม่ยอมพูดออกมาตรงๆ"
   portrait: {fileID: 21300000, guid: 077f8282b9ce40a0b6b8fbec133e9c20, type: 3}
   initialRelationship: 45
-  emotions: []
+  emotions:
+  - emotionId: "neutral"
+    meaning: "สีหน้าปกติ นิ่งๆ"
+    sprite: {fileID: 21300000, guid: 4e517610eef203c330678c618fc994e6, type: 3}
+    aliases: []
+  - emotionId: "happy"
+    meaning: "ดีใจ ยิ้ม พอใจ"
+    sprite: {fileID: 21300000, guid: 160ec6b86acd9b5a81038af4a2e63d87, type: 3}
+    aliases: []
+  - emotionId: "sad"
+    meaning: "เศร้า เสียใจ น้อยใจ"
+    sprite: {fileID: 21300000, guid: 58e04fd3306d923e7dc8877362dc3aec, type: 3}
+    aliases: []
+  - emotionId: "angry"
+    meaning: "โกรธ ไม่พอใจ"
+    sprite: {fileID: 21300000, guid: 22511effbaa42d717bcc4f8d06a01d07, type: 3}
+    aliases: []
+  - emotionId: "surprised"
+    meaning: "ตกใจ ประหลาดใจ"
+    sprite: {fileID: 21300000, guid: 0af400db00ad0e1ec2f4f5d1e6794a18, type: 3}
+    aliases: []
+  - emotionId: "thinking"
+    meaning: "ครุ่นคิด กำลังหาคำตอบ"
+    sprite: {fileID: 21300000, guid: c4aae29e99707eb88ef0bcac26bd7cc3, type: 3}
+    aliases: []
+  - emotionId: "nervous"
+    meaning: "กังวล ประหม่า"
+    sprite: {fileID: 21300000, guid: 1ca459e608d3a7e5b7f1a352154472d6, type: 3}
+    aliases: []
+  - emotionId: "embarrassed"
+    meaning: "เขิน อาย"
+    sprite: {fileID: 21300000, guid: 61138f43f54e50316230c2777efc5a35, type: 3}
+    aliases: []
   backstory:
   - factId: "rina_arrival"
     when: []
@@ -56,8 +88,18 @@ MonoBehaviour:
     - "last name"
   situationalNotes:
   - when:
-    - type: 1
+    - type: 0
       targetId: "ghost_lullaby_played"
+      secondaryId: ""
+      amount: 0
+    - type: 1
+      targetId: "lullaby_finished"
+      secondaryId: ""
+      amount: 0
+    note: "เพลงจากกล่องดนตรีสะดุดหยุดกลางท่อน เทียนกลับเป็นสีฟ้า รินะคิดว่าเพลงยังไม่ครบ และสงสัยว่าใครในห้องจำท่อนที่เหลือได้"
+  - when:
+    - type: 1
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "อยู่ในห้องรับแขกร้างที่มีผี: หนาวผิดธรรมชาติ เทียนเป็นสีฟ้า เก้าอี้โยกเอง มีรอยเท้าเปียกของเด็ก รินะรู้ว่าห้องนี้น่ากลัว แต่รับมือด้วยการคิดอย่างมีเหตุผล"
@@ -67,7 +109,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "ข้อความบนกระจกปรากฏแล้ว สเตลกลัวหนักขึ้น รินะนิ่งกว่าเดิมและคอยยืนบังสเตลไว้"
@@ -97,7 +139,7 @@ MonoBehaviour:
     note: "ผู้เล่นเข้าข้างสเตลตอนทะเลาะ รินะไม่โกรธจริงจัง แต่ประชดเบาๆ ได้"
   - when:
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     note: "ผีสงบแล้วหลังกล่องดนตรีเริ่มเล่นเพลงกล่อมเด็ก (เพลงยังเล่นอยู่แผ่วๆ ตลอด ห้ามพูดว่าเพลงหยุด จบ หรือห้องเงียบลงแล้ว) ประตูเปิดได้ รินะผ่อนคลายขึ้นจนเผลอยิ้มบ้าง"
@@ -153,7 +195,7 @@ MonoBehaviour:
   - factId: "ghost_calmed"
     when:
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
   forbiddenFactIds: []
@@ -221,7 +263,7 @@ MonoBehaviour:
     - "วิญญาณ"
     when:
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     replies:
@@ -283,7 +325,7 @@ MonoBehaviour:
       secondaryId: ""
       amount: 0
     - type: 1
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
       secondaryId: ""
       amount: 0
     replies:
@@ -295,11 +337,27 @@ MonoBehaviour:
     keywords: []
     when:
     - type: 0
-      targetId: "ghost_lullaby_played"
+      targetId: "lullaby_finished"
+      secondaryId: ""
+      amount: 0
+    - type: 9
+      targetId: "Room03"
       secondaryId: ""
       amount: 0
     replies:
     - "เทียนกลับเป็นสีส้มแล้ว ...ทำได้ดีนี่ นาย"
+    relationshipDelta: 0
+    emotion: ""
+  - ruleId: "back_in_study"
+    intent: 0
+    keywords: []
+    when:
+    - type: 9
+      targetId: "Room04"
+      secondaryId: ""
+      amount: 0
+    replies:
+    - "ห้องเดิมเป๊ะ ...แต่รอยขีดข้างประตูเพิ่มมาอีกเส้น แล้วไม่มีใครจำได้ว่าขีดมัน ฉันไม่ชอบเลยจริงๆ"
     relationshipDelta: 0
     emotion: ""
   - ruleId: "close"

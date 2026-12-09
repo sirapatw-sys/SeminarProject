@@ -14,6 +14,20 @@ namespace MysteryGame.Knowledge
         Explicit = 3,
     }
 
+    /// <summary>
+    /// The five rungs of a bought or requested hint, from a gentle nudge to
+    /// the step's solution. Separate from <see cref="HintLevel"/>, whose
+    /// serialized values existing assets and relationship tones rely on.
+    /// </summary>
+    public enum HintTier
+    {
+        Nudge = 0,
+        Direction = 1,
+        Link = 2,
+        Method = 3,
+        Solution = 4,
+    }
+
     /// <summary>One looping sound layer of a room.</summary>
     [Serializable]
     public class RoomSound
@@ -52,6 +66,9 @@ namespace MysteryGame.Knowledge
         public string evidenceTitle;
         [Tooltip("Exact, unambiguous names accepted when the player shares this evidence in conversation.")]
         public List<string> evidenceAliases = new List<string>();
+
+        [Tooltip("Keep this revealed fact in the case file so later rooms can use it as evidence.")]
+        public bool carryAcrossRooms;
 
         public string EvidenceTitle
         {
@@ -103,6 +120,22 @@ namespace MysteryGame.Knowledge
         [TextArea(2, 4)] public string normalHint;
         [TextArea(2, 4)] public string explicitHint;
 
+        [Header("Five-tier hints (optional; falls back to the hints above)")]
+        [Tooltip("Tier 0: the gentlest nudge, free to ask for.")]
+        [TextArea(2, 4)] public string nudgeHint;
+        [Tooltip("Tier 4: the answer to this step.")]
+        [TextArea(2, 4)] public string solutionHint;
+
+        [Header("Context for choosing which step to hint")]
+        [Tooltip("Parallel branch this step belongs to, e.g. A or B. Empty for a single chain.")]
+        public string branchId;
+        [Tooltip("False for optional steps the room can be finished without.")]
+        public bool critical = true;
+        [Tooltip("Words a player uses when asking about this step.")]
+        public List<string> topicTerms = new List<string>();
+        [Tooltip("Fact ids the player needs to put together for this step.")]
+        public List<string> requiredEvidence = new List<string>();
+
         public bool IsAvailable(GameState state)
         {
             return Evaluate(availableWhen, state, true);
@@ -125,6 +158,60 @@ namespace MysteryGame.Knowledge
                     return Pick(vagueHint);
                 default:
                     return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// The authored text for a tier. A missing tier falls back to the
+        /// nearest less revealing text, never to a more revealing one, except
+        /// that a nudge with no text of its own uses the vague hint.
+        /// </summary>
+        public string HintForTier(HintTier tier)
+        {
+            switch (tier)
+            {
+                case HintTier.Nudge:
+                    return Pick(nudgeHint, vagueHint);
+                case HintTier.Direction:
+                    return Pick(vagueHint);
+                case HintTier.Link:
+                    return Pick(normalHint, vagueHint);
+                case HintTier.Method:
+                    return Pick(explicitHint, normalHint, vagueHint);
+                case HintTier.Solution:
+                    return Pick(solutionHint, explicitHint, normalHint, vagueHint);
+                default:
+                    return string.Empty;
+            }
+        }
+
+        /// <summary>The legacy level with the same reach, for prompts and insights.</summary>
+        public static HintLevel ToLegacyLevel(HintTier tier)
+        {
+            switch (tier)
+            {
+                case HintTier.Nudge:
+                case HintTier.Direction:
+                    return HintLevel.Vague;
+                case HintTier.Link:
+                    return HintLevel.Normal;
+                case HintTier.Method:
+                case HintTier.Solution:
+                    return HintLevel.Explicit;
+                default:
+                    return HintLevel.None;
+            }
+        }
+
+        /// <summary>The highest tier a legacy relationship-tone cap allows.</summary>
+        public static HintTier? MaxTierFor(HintLevel cap)
+        {
+            switch (cap)
+            {
+                case HintLevel.Vague: return HintTier.Direction;
+                case HintLevel.Normal: return HintTier.Link;
+                case HintLevel.Explicit: return HintTier.Solution;
+                default: return null;
             }
         }
 
@@ -262,6 +349,21 @@ namespace MysteryGame.Knowledge
             }
 
             return null;
+        }
+
+        /// <summary>Every step the player can act on now, in authored order.</summary>
+        public List<PuzzleStep> OpenSteps(GameState state)
+        {
+            var open = new List<PuzzleStep>();
+            foreach (PuzzleStep step in steps)
+            {
+                if (step != null && !step.IsCompleted(state) && step.IsAvailable(state))
+                {
+                    open.Add(step);
+                }
+            }
+
+            return open;
         }
 
         public int CompletedStepCount(GameState state)

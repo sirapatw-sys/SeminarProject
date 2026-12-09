@@ -3353,7 +3353,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   enableAiGeneration: 1
   provider: 0
-  model: gpt-5.6-terra
+  model: gemini-3.8-flash
   apiUrl: https://api.openai.com/v1/responses
   timeoutSeconds: 20
 --- !u!114 &2060467334

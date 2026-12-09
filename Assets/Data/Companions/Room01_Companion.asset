@@ -61,7 +61,7 @@ MonoBehaviour:
     allowInspect: 1
     allowOpen: 1
     visibleDescription: "ประตูที่ผนังด้านบนขวาของห้อง"
-    inspectLine: "ฉันตรวจประตูแล้ว ถ้าจะออกจากห้องให้เธอเป็นคนเปิดเอง ฉันจะไปด้วย"
+    inspectLine: "ฉันดูประตูแล้ว นอกจากรูกุญแจยังมีโซ่คล้องอีกชั้น ข้างประตูก็มีรอยขีดบนวอลเปเปอร์ ลองไปดูใกล้ๆ เองนะ"
     discoveredFactIds: []
   - id: room01.center
     title: "กลางห้อง"
@@ -193,8 +193,8 @@ MonoBehaviour:
     questionAliases: ["กล่องนี้", "the box", "this box"]
     instructions: "เราต้องจับกล่องคนละด้านนะ ฉันอยู่ฝั่งนี้ ส่วนเธอไปอีกฝั่ง แล้วเราค่อยลองยกพร้อมกัน ไม่ต้องรีบหรอก"
     actionDescription: "ไปจับ/ยกกล่องสองมือกลางห้องอีกฝั่งหนึ่ง เพื่อช่วยกันเปิดกล่อง"
-    companionPoint: {x: -0.9, y: -2.65}
-    playerPoint: {x: 0.9, y: -2.65}
+    companionPoint: {x: -0.7, y: -2.65}
+    playerPoint: {x: 0.7, y: -2.65}
     radius: 0.5
     holdSeconds: 3
     conditions: []
@@ -264,6 +264,18 @@ MonoBehaviour:
     conditions:
     - type: 0
       targetId: inspected_painting
+      amount: 0
+  - id: door_tally_marks
+    point: {x: 4.4, y: 1.1}
+    inspectSeconds: 2
+    factId:
+    inspectingLine: "รอยขีดบนวอลเปเปอร์ข้างประตูนี่... เหมือนมีใครนับอะไรไว้ เธอลองนับเองดูสิ"
+    conditions:
+    - type: 0
+      targetId: saw_door_chain
+      amount: 0
+    - type: 1
+      targetId: counted_tally
       amount: 0
   - id: open_floor
     point: {x: -1.8, y: -3.4}

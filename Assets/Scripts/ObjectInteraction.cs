@@ -17,6 +17,9 @@ public class ObjectInteraction : MonoBehaviour, IFocusable
     private InteractionData followUpInteraction;
     [Tooltip("Optional alternate interaction after a verified world flag, including repeatable base props.")]
     [SerializeField] private string followUpWhenFlag;
+    [Tooltip("Optional third stage, offered once a non-repeatable followUpInteraction is done " +
+             "(the music box: look, wind, then finish the song).")]
+    [SerializeField] private InteractionData finalInteraction;
 
     private Collider2D area;
     private InteractionData preparing;
@@ -60,9 +63,13 @@ public class ObjectInteraction : MonoBehaviour, IFocusable
         get
         {
             InteractionData data = ActiveData;
-            // Sena answers E at the gate while she still guards it.
+            // Sena answers E at the gate while she still guards it; once she
+            // has stepped aside the gate itself explains what is missing.
+            GameState state = GameState.Instance;
             return data != null && (!data.hideFocusUntilAvailable ||
-                ConditionRule.AllHold(data.conditions, GameState.Instance));
+                (!string.IsNullOrWhiteSpace(data.revealFocusWhenFlag) && state != null &&
+                 state.HasFlag(data.revealFocusWhenFlag)) ||
+                ConditionRule.AllHold(data.conditions, state));
         }
     }
 
@@ -106,6 +113,12 @@ public class ObjectInteraction : MonoBehaviour, IFocusable
                  (string.IsNullOrWhiteSpace(followUpWhenFlag) && !interactionData.repeatable &&
                   state.HasFlag("interaction." + interactionData.interactionId + ".completed"))))
             {
+                if (finalInteraction != null && !followUpInteraction.repeatable &&
+                    state.HasFlag("interaction." + followUpInteraction.interactionId + ".completed"))
+                {
+                    return finalInteraction;
+                }
+
                 return followUpInteraction;
             }
 
@@ -149,8 +162,11 @@ public class ObjectInteraction : MonoBehaviour, IFocusable
                     if (this == null || InteractionSystem.Instance == null) return;
                     // Reuse the puzzle's authoritative validation/signals without
                     // starting dialogue over the still-open keypad.
-                    string ignored;
-                    InteractionSystem.Instance.TryExecute(data, out ignored, answer);
+                    string response;
+                    InteractionSystem.Instance.TryExecute(data, out response, answer);
+                    // The puzzle's own words (and any hint earned by missing
+                    // again) replace the keypad's generic "wrong code".
+                    KeypadLockUI.ShowFailureMessage(response);
                 });
             return;
         }
@@ -222,6 +238,13 @@ public class ObjectInteraction : MonoBehaviour, IFocusable
                 data.popupItemName,
                 data.popupItemDescription
             );
+        }
+
+        // A truth board (Room04) opens on success; its ending plays afterwards.
+        if (success && data.deductionBoard != null)
+        {
+            var board = data.deductionBoard;
+            MysteryGame.Story.DeductionBoardUI.Show(board, ending => MysteryGame.Story.EndingPlayer.Play(board, ending));
         }
 
         // Doors that lead on are data: transitionScene / endsDemo on the

@@ -16,6 +16,12 @@ namespace MysteryGame.Knowledge
 
         public static NpcKnowledgeContext BuildForMessage(string npcId, string roomId, GameState state, string message)
         {
+            // The hint button's request overrides reading the message: it is a
+            // hint, of a chosen tier, whatever the wording says.
+            HintRequest buttonRequest;
+            if (HintRequestScope.TryGet(npcId, out buttonRequest))
+                return Build(npcId, roomId, state, true, buttonRequest);
+
             RoomKnowledgeData room = KnowledgeLibrary.GetRoom(roomId);
             var scenario = room != null ? room.companionScenario : null;
             bool companion = scenario != null && scenario.npcId == npcId && state != null &&
@@ -70,12 +76,28 @@ namespace MysteryGame.Knowledge
             GameState state,
             bool playerAskedForHint)
         {
+            return Build(npcId, roomId, state, playerAskedForHint, null);
+        }
+
+        /// <summary>
+        /// As <see cref="Build(string,string,GameState,bool)"/>; a non-null
+        /// request (the hint button) chooses the step from context and uses
+        /// the requested tier, within what <see cref="HintTierPolicy"/> allows.
+        /// </summary>
+        public static NpcKnowledgeContext Build(
+            string npcId,
+            string roomId,
+            GameState state,
+            bool playerAskedForHint,
+            HintRequest request)
+        {
             NpcKnowledgeContext context = new NpcKnowledgeContext
             {
                 NpcId = npcId ?? string.Empty,
                 Room = KnowledgeLibrary.GetRoom(roomId),
                 Npc = KnowledgeLibrary.GetNpc(npcId),
-                PlayerAskedForHint = playerAskedForHint,
+                PlayerAskedForHint = playerAskedForHint || request != null,
+                Request = request,
             };
 
             int relationship = state != null && !string.IsNullOrWhiteSpace(npcId)
@@ -102,10 +124,39 @@ namespace MysteryGame.Knowledge
 
             SplitFacts(context, state);
 
+            if (request != null)
+            {
+                ResolveTieredHint(context, state, request);
+                return context;
+            }
+
             context.AllowedHintLevel = ResolveHintLevel(context, tone, relationship);
             context.DeterministicHint = ResolveHint(context);
 
             return context;
+        }
+
+        private static void ResolveTieredHint(NpcKnowledgeContext context, GameState state, HintRequest request)
+        {
+            context.OpenSteps.AddRange(context.Room.OpenSteps(state));
+            List<HintCandidate> ranked = HintTargetSelector.Rank(context.Room, state, request.Message);
+            context.HintTarget = ranked.Count > 0 ? ranked[0].Step : null;
+            if (ranked.Count > 0) context.HintReasons.AddRange(ranked[0].Reasons);
+
+            HintOffer offer = HintTierPolicy.Offer(context.Npc, state, context.Room, context.HintTarget);
+            context.HintBlockedReason = offer.BlockedReason;
+            if (context.HintTarget == null || !offer.Allows(request.Tier))
+            {
+                if (context.HintBlockedReason == null) context.HintBlockedReason = "above_cap";
+                context.AllowedHintLevel = HintLevel.None;
+                context.DeterministicHint = string.Empty;
+                return;
+            }
+
+            context.RequestedTier = request.Tier;
+            context.HintCost = offer.CostOf(request.Tier);
+            context.AllowedHintLevel = PuzzleStep.ToLegacyLevel(request.Tier);
+            context.DeterministicHint = context.HintTarget.HintForTier(request.Tier);
         }
 
         private static void FillCompanion(NpcKnowledgeContext context, GameState state)
@@ -322,6 +373,19 @@ namespace MysteryGame.Knowledge
                 {
                     context.WithheldFacts.Add(fact);
                 }
+            }
+
+            // Evidence carried from earlier rooms, only once this NPC was shown
+            // it (or knows it from the start). Others in the case file stay out
+            // of the prompt entirely, as facts of a room the NPC never saw.
+            if (context.Npc == null) return;
+            foreach (CaseEntry entry in CaseFile.Revealed(state))
+            {
+                RoomFact fact = entry.Fact;
+                if (entry.Room == context.Room || fact.isPuzzleAnswer || fact.isPuzzleGuidance ||
+                    context.Npc.IsForbidden(fact.factId) || !context.Npc.KnowsFact(fact.factId, state)) continue;
+                context.KnownFacts.Add(fact);
+                context.CaseFacts.Add(fact);
             }
         }
 

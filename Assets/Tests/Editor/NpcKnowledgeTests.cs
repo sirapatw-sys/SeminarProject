@@ -18,7 +18,7 @@ namespace MysteryGame.Tests
         [Test]
         public void AuthoredRoomsAndNpcsLoadFromResources()
         {
-            foreach (string roomId in new[] { "Room01", "Room02", "Room03" })
+            foreach (string roomId in new[] { "Room01", "Room02", "Room03", "Room04" })
             {
                 Assert.That(KnowledgeLibrary.GetRoom(roomId), Is.Not.Null, roomId);
             }
@@ -32,7 +32,7 @@ namespace MysteryGame.Tests
         [Test]
         public void EveryStepHintReferencesAnAuthoredWording()
         {
-            foreach (string roomId in new[] { "Room01", "Room02", "Room03" })
+            foreach (string roomId in new[] { "Room01", "Room02", "Room03", "Room04" })
             {
                 RoomKnowledgeData room = KnowledgeLibrary.GetRoom(roomId);
                 foreach (PuzzleStep step in room.steps)
@@ -106,6 +106,23 @@ namespace MysteryGame.Tests
                         Is.EqualTo("open_drawer"));
 
             state.AddItem("key");
+            // Story v2: the door also has a code chain (line B).
+            Assert.That(Build("Alice", "Room01").CurrentStep.stepId,
+                        Is.EqualTo("inspect_door_chain"));
+
+            state.SetFlag("saw_door_chain");
+            Assert.That(Build("Alice", "Room01").CurrentStep.stepId,
+                        Is.EqualTo("count_tally"));
+
+            state.SetFlag("counted_tally");
+            Assert.That(Build("Alice", "Room01").CurrentStep.stepId,
+                        Is.EqualTo("read_wall_clock"));
+
+            state.SetFlag("inspected_wall_clock");
+            Assert.That(Build("Alice", "Room01").CurrentStep.stepId,
+                        Is.EqualTo("open_door_chain"));
+
+            state.SetFlag("door_chain_open");
             Assert.That(Build("Alice", "Room01").CurrentStep.stepId,
                         Is.EqualTo("unlock_door"));
 
@@ -140,6 +157,16 @@ namespace MysteryGame.Tests
                         Is.EqualTo("answer_riddle"));
 
             state.SetFlag("sena_passed");
+            // Story v2 line B: the clockwork panel, set with the Room01 clock.
+            Assert.That(Build("Alice", "Room02").CurrentStep.stepId,
+                        Is.EqualTo("read_clockwork"));
+
+            state.SetFlag("inspected_clockwork");
+            state.SetFlag("inspected_wall_clock");   // wall_clock_three from Room01
+            Assert.That(Build("Alice", "Room02").CurrentStep.stepId,
+                        Is.EqualTo("set_clockwork"));
+
+            state.SetFlag("clockwork_set");
             Assert.That(Build("Alice", "Room02").CurrentStep.stepId,
                         Is.EqualTo("open_gate"));
         }
@@ -268,9 +295,21 @@ namespace MysteryGame.Tests
             Assert.That(Build("Rina", "Room03").CurrentStep.stepId,
                         Is.EqualTo("wind_music_box"));
 
-            state.RemoveItem("winding_key");
+            // Story v2: the first wind stalls mid-song and keeps the key.
             state.SetFlag("ghost_lullaby_played");
-            state.SetFlag("room03_door_unlocked"); // MusicBoxWind_R3_Data sets both flags.
+            Assert.That(Build("Rina", "Room03").CurrentStep.stepId,
+                        Is.EqualTo("open_toy_chest"));
+
+            state.SetFlag("opened_toy_chest");
+            Assert.That(Build("Rina", "Room03").CurrentStep.stepId,
+                        Is.EqualTo("ask_stelle_verse"));
+
+            state.SetFlag("stelle_sang_verse");
+            Assert.That(Build("Rina", "Room03").CurrentStep.stepId,
+                        Is.EqualTo("finish_lullaby"));
+
+            state.SetFlag("lullaby_finished");
+            state.SetFlag("room03_door_unlocked"); // MusicBoxFinish_R3_Data sets both flags.
             Assert.That(Build("Rina", "Room03").CurrentStep.stepId,
                         Is.EqualTo("open_exit"));
 
@@ -286,6 +325,7 @@ namespace MysteryGame.Tests
             // the music had stopped and the room was quiet.
             State.SetFlag("room03_entered");
             State.SetFlag("ghost_lullaby_played");
+            State.SetFlag("lullaby_finished");   // story v2: calm once the song plays to the end
             foreach (string npcId in new[] { "Alice", "Rina", "Stelle" })
             {
                 string notes = string.Join(" ", Build(npcId, "Room03").ActiveNotes);

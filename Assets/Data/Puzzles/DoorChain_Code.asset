@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52c35ef3a2a10184d898a31d5c374658, type: 3}
+  m_Name: DoorChain_Code
+  m_EditorClassIdentifier:
+  puzzleId: door_chain_code
+  title: "แม่กุญแจรหัสบนโซ่ประตู"
+  question: "ใส่รหัส 3 หลัก: [คืน] แล้วตามด้วย [ชั่วโมงที่นาฬิกาหลับ]"
+  translation: 
+  numeric: 1
+  acceptedAnswers:
+  - 703
+  conditions:
+  - type: 0
+    targetId: counted_tally
+    secondaryId: 
+    amount: 0
+  - type: 0
+    targetId: inspected_wall_clock
+    secondaryId: 
+    amount: 0
+  successActions: []
+  solvedFlag: door_chain_open
+  failureMessage: "แม่กุญแจไม่ขยับ รหัสยังไม่ถูก"
+  missHints:
+  - afterMisses: 2
+    text: "ป้ายบอกให้ใส่ [[จำนวนคืน]] ก่อน แล้วตามด้วย [[ชั่วโมงที่นาฬิกาหลับ]] ลองนับรอยขีดข้างประตูกับดูนาฬิกาแขวนอีกที"
+  - afterMisses: 4
+    text: "รอยขีดมีกี่เส้น นั่นคือหลักแรก ส่วนนาฬิกาแขวนหยุดที่ชั่วโมงไหน นั่นคือสองหลักหลัง"
