@@ -441,16 +441,14 @@ namespace MysteryGame.Tests
         [TestCase("gemini-4-argon")]
         [TestCase("gemini-4-carbon")]
         [TestCase("gemini-4-neon")]
-        [TestCase("gemini-latest")]
-        [TestCase("gemma4-26b")]
-        [TestCase("gemma-latest")]
         [TestCase("medgemma2-4b")]
-        [TestCase("muse-spark-1.3")]
+        [TestCase("medgemma-latest")]
         [TestCase("qwen3.8-27b")]
+        [TestCase("qwen4-35b")]
         [TestCase("qwen-latest")]
         public void ModelsThatDoNotWorkInTheGameAreNeverOffered(string id)
         {
-            // PR #9 playtest (2026-12-12), also after "โหลดรายชื่อล่าสุด".
+            // PR #9 playtest (2026-12-12) and the 2026-12-29 benchmark, also after "โหลดรายชื่อล่าสุด".
             Assert.That(AiDialogueGenerator.IsUnusableKkuModel(id), Is.True);
             Assert.That(AiDialogueGenerator.IsRetiredKkuModel(id), Is.True, "a saved choice moves to the default");
             Assert.That(AiSettingsPanel.OfferedModels(AiProviderType.KkuIntelsphere, new[] { id, "glm-5.2-maas" }),
@@ -463,16 +461,50 @@ namespace MysteryGame.Tests
         public void ModelsSayHowSmartAndHowFastTheyAre()
         {
             bool warning;
-            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "deepseek-v4.1-flash-maas", out warning),
-                Does.Contain("ค่าเริ่มต้น").And.Contain("แนะนำ").And.Contain("เกือบฉลาด | ตอบไวมาก"));
+            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, AiDialogueGenerator.DefaultKkuModel, out warning),
+                Is.EqualTo("ค่าเริ่มต้น  •  แนะนำมาก  •  ฉลาดที่สุด | ตอบไวมาก"));
             Assert.That(warning, Is.False);
-            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "glm-5.2-maas", out warning),
-                Does.Contain("แนะนำ").And.Contain("ฉลาดมาก | ตอบช้าเล็กน้อย"));
+            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "muse-spark-1.3", out warning),
+                Is.EqualTo("แนะนำมาก  •  ฉลาดที่สุด | ตอบไวมาก"));
+            foreach (string id in new[] { "muse-latest", "gemma-latest", "gemma4-26b", "deepseek-v4.1-flash-maas" })
+                Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, id, out warning), Does.StartWith("แนะนำ  •  "), id);
             Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "grok-latest", out warning),
-                Is.EqualTo("ฉลาดที่สุด | ตอบช้า"));
-            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "gemini-3.8-flash", out warning),
-                Is.EqualTo("เฉยๆ | ตอบช้ามาก"));
+                Is.EqualTo("ฉลาดที่สุด | ตอบช้ามาก"), "too slow to recommend");
+            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "glm-5.2-maas", out warning), Does.Not.Contain("แนะนำ"));
             Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "a-new-model", out warning), Is.Empty);
+        }
+
+        [TestCase("muse-wonder-1.0")]
+        [TestCase("muse-spark-1.3")]
+        [TestCase("muse-latest")]
+        [TestCase("gemma-latest")]
+        [TestCase("gemma4-26b")]
+        [TestCase("gemini-latest")]
+        public void ModelsThatAnswerAgainAreOfferedAndAChoiceOfThemIsKept(string id)
+        {
+            Assert.That(AiSettingsPanel.OfferedModels(AiProviderType.KkuIntelsphere, new[] { id }), Is.EqualTo(new[] { id }));
+            Assert.That(AiDialogueGenerator.StartingKkuModel(id, AiDialogueGenerator.DefaultKkuModel), Is.EqualTo(id));
+        }
+
+        [Test]
+        public void TheModelListFollowsTheRankingWhateverOrderTheServiceSendsIt()
+        {
+            List<string> makers = new List<string>();
+            List<string> ids = new List<string>();
+            foreach (KeyValuePair<string, List<string>> group in AiSettingsPanel.GroupByVendor(new[]
+                     { "a-new-model", "deepseek-latest", "deepseek-v4.1-flash-maas", "gemini-latest", "gemma-latest",
+                       "glm-latest", "grok-latest", "muse-latest", "muse-new", "muse-spark-1.3", "muse-wonder-1.0" }))
+            {
+                makers.Add(group.Key);
+                ids.AddRange(group.Value);
+            }
+
+            Assert.That(makers, Is.EqualTo(new[] { "Meta", "Google", "DeepSeek", "xAI", "Z.ai", "อื่นๆ" }));
+            Assert.That(ids, Is.EqualTo(new[]
+            {
+                "muse-wonder-1.0", "muse-spark-1.3", "muse-latest", "muse-new", "gemma-latest", "gemini-latest",
+                "deepseek-v4.1-flash-maas", "deepseek-latest", "grok-latest", "glm-latest", "a-new-model",
+            }));
         }
 
         [Test]
@@ -520,7 +552,8 @@ namespace MysteryGame.Tests
         [Test]
         public void KkuModelsAreGroupedByTheirMaker()
         {
-            Assert.That(AiSettingsPanel.VendorOf(AiDialogueGenerator.DefaultKkuModel), Is.EqualTo("DeepSeek"));
+            Assert.That(AiSettingsPanel.VendorOf(AiDialogueGenerator.DefaultKkuModel), Is.EqualTo("Meta"));
+            Assert.That(AiSettingsPanel.VendorOf("deepseek-latest"), Is.EqualTo("DeepSeek"));
             Assert.That(AiSettingsPanel.VendorOf("gpt-5.6-terra"), Is.EqualTo("OpenAI"));
             Assert.That(AiSettingsPanel.VendorOf("medgemma2-26b"), Is.EqualTo("Google"));
             Assert.That(AiSettingsPanel.VendorOf("glm-5.2-maas"), Is.EqualTo("Z.ai"));

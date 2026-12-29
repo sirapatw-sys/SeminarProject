@@ -21,7 +21,7 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
         "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 
     /// <summary>KKU IntelSphere model the game uses unless the player picks another.</summary>
-    public const string DefaultKkuModel = "deepseek-v4.1-flash-maas";
+    public const string DefaultKkuModel = "muse-wonder-1.0";
 
     /// <summary>
     /// Models the game once offered for KKU IntelSphere that the service no
@@ -37,13 +37,14 @@ public class AiDialogueGenerator : MonoBehaviour, IAiDialogueProvider
     };
 
     /// <summary>
-    /// Models KKU lists that did not work in the game (PR #9 playtests,
-    /// 2026-12-06 and 2026-12-12). A trailing * covers the whole family.
+    /// Models KKU lists that do not work in the game: too slow, or an error
+    /// (PR #9 playtests, then all 21 models on 2026-12-29, when muse, gemma
+    /// and gemini-latest answered again). A trailing * covers the whole family.
     /// </summary>
     private static readonly string[] UnusableKkuModels =
     {
-        "gemini-4-argon", "gemini-4-carbon", "gemini-4-neon", "gemini-latest",
-        "gemma*", "medgemma*", "muse*", "qwen3.8-27b", "qwen-latest",
+        "gemini-4-argon", "gemini-4-carbon", "gemini-4-neon",
+        "medgemma*", "qwen3.8-27b", "qwen4-35b", "qwen-latest",
     };
 
     /// <summary>True for a model KKU removed, or one that never answered in the game.</summary>

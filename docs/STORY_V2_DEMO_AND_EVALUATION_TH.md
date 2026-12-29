@@ -54,7 +54,7 @@
 
 ### รันเทสต์ AI จริง (ใช้โควตา)
 
-1. ใส่ key ในไฟล์ `UserSettings/kku_api_key.txt` (ระวัง Windows ซ่อนนามสกุล ชื่อต้องไม่เป็น `.txt.txt`) เทสต์จะเลือกโมเดลเริ่มต้นของเกม (`deepseek-v4.1-flash-maas`) เอง ถ้าจะเปลี่ยนโมเดลให้ตั้ง environment variable `LIVE_HINT_MODEL`
+1. ใส่ key ในไฟล์ `UserSettings/kku_api_key.txt` (ระวัง Windows ซ่อนนามสกุล ชื่อต้องไม่เป็น `.txt.txt`) เทสต์จะเลือกโมเดลเริ่มต้นของเกม (`muse-wonder-1.0`) เอง ถ้าจะเปลี่ยนโมเดลให้ตั้ง environment variable `LIVE_HINT_MODEL` (โควตากลุ่ม muse มีราว 80 ข้อความต่อวันต่อ key ไม่พอสำหรับ 100 คำขอในวันเดียว)
 2. Window → General → Test Runner → PlayMode → คลิกขวา `LiveHintLeakTests.HundredLiveHintRequestsLeakNoAnswer` → Run หรือเขียน `PlayMode LiveHintLeakTests.HundredLiveHintRequestsLeakNoAnswer` ลง `Logs/TestRequests/run.request`
 3. ระหว่างรันอย่าให้คอมล็อกจอหรือพักเครื่อง เทสต์จะหยุดเองถ้าค้าง 5 ครั้งติดกัน และบันทึกสาเหตุไว้ใน `stalls`
 4. ผลจะถูกเขียนที่ `docs/verification/HINT_LEAK_LIVE_<วันที่>.json` ไม่มี key และไม่มีข้อความที่ส่ง

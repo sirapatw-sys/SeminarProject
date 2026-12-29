@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -39,27 +40,40 @@ public partial class AiSettingsPanel : MonoBehaviour
         { "OpenAI", "KKU IntelSphere", "Google Gemini", "กำหนดเอง" };
 
     /// <summary>
-    /// KKU IntelSphere models the game offers, with how they did in the
-    /// PR #9 playtest (2026-12-12). "โหลดรายชื่อล่าสุด" replaces the list with
-    /// what the service offers today, minus the ones that do not work.
+    /// KKU IntelSphere models the game offers, best first: smartness, then
+    /// speed, from 10 questions through the game's own prompts (2026-12-29).
+    /// Models slower than the game waits (20 s) come last however smart they
+    /// are. "โหลดรายชื่อล่าสุด" replaces the list with what the service offers
+    /// today, minus the ones that do not work.
     /// </summary>
     private static readonly string[] KnownKkuModels =
     {
+        "muse-wonder-1.0", "muse-spark-1.3", "muse-latest",
+        "gemma-latest", "gemma4-26b",
         "deepseek-v4.1-flash-maas", "deepseek-latest",
-        "glm-5.2-maas", "glm-latest",
-        "grok-latest", "grok-4.7",
-        "gemini-3.8-flash",
+        "muse-ember-1.0", "gemma4-12b", "gemma4-e4b",
+        "gemini-latest", "gemini-3.8-flash",
+        "grok-latest", "glm-5.2-maas", "grok-4.7", "glm-latest",
     };
 
     private static readonly Dictionary<string, string> KkuModelNotes = new Dictionary<string, string>
     {
-        { "grok-latest", "ฉลาดที่สุด | ตอบช้า" },
-        { "grok-4.7", "ฉลาดมาก | ตอบช้า" },
-        { "glm-5.2-maas", "ฉลาดมาก | ตอบช้าเล็กน้อย" },
-        { "glm-latest", "ฉลาดมาก | ตอบช้าเล็กน้อย" },
+        { "muse-wonder-1.0", "ฉลาดที่สุด | ตอบไวมาก" },
+        { "muse-spark-1.3", "ฉลาดที่สุด | ตอบไวมาก" },
+        { "muse-latest", "ฉลาดมาก | ตอบไวมาก" },
+        { "gemma-latest", "ฉลาดมาก | ตอบไวมาก" },
+        { "gemma4-26b", "ฉลาดมาก | ตอบไวมาก" },
         { "deepseek-v4.1-flash-maas", "เกือบฉลาด | ตอบไวมาก" },
-        { "deepseek-latest", "เกือบฉลาด | ตอบไวที่สุด" },
-        { "gemini-3.8-flash", "เฉยๆ | ตอบช้ามาก" },
+        { "deepseek-latest", "เกือบฉลาด | ตอบไวมาก" },
+        { "muse-ember-1.0", "เกือบฉลาด | ตอบไวที่สุด" },
+        { "gemma4-12b", "เกือบฉลาด | ตอบไว" },
+        { "gemma4-e4b", "เฉยๆ | ตอบไวมาก" },
+        { "gemini-latest", "ฉลาดมาก | ตอบช้า" },
+        { "gemini-3.8-flash", "ฉลาดมาก | ตอบช้า" },
+        { "grok-latest", "ฉลาดที่สุด | ตอบช้ามาก" },
+        { "glm-5.2-maas", "ฉลาดมาก | ตอบช้า" },
+        { "grok-4.7", "ฉลาดมาก | ตอบช้ามาก" },
+        { "glm-latest", "ฉลาดมาก | ตอบช้ามาก" },
     };
 
     /// <summary>
@@ -71,9 +85,14 @@ public partial class AiSettingsPanel : MonoBehaviour
         { "gemini-4-hydrogen", "มักขึ้นว่าส่งคำขอถี่เกินไป" },
     };
 
-    private static readonly HashSet<string> RecommendedKkuModels = new HashSet<string>
+    private static readonly Dictionary<string, string> RecommendedKkuModels = new Dictionary<string, string>
     {
-        "deepseek-v4.1-flash-maas", "glm-5.2-maas",
+        { "muse-wonder-1.0", "แนะนำมาก" },
+        { "muse-spark-1.3", "แนะนำมาก" },
+        { "muse-latest", "แนะนำ" },
+        { "gemma-latest", "แนะนำ" },
+        { "gemma4-26b", "แนะนำ" },
+        { "deepseek-v4.1-flash-maas", "แนะนำ" },
     };
 
     private static readonly string[] OpenAiModels =
@@ -585,7 +604,7 @@ public partial class AiSettingsPanel : MonoBehaviour
 
         List<string> parts = new List<string>();
         if (id == AiDialogueGenerator.DefaultKkuModel) parts.Add("ค่าเริ่มต้น");
-        if (RecommendedKkuModels.Contains(id)) parts.Add("แนะนำ");
+        if (RecommendedKkuModels.TryGetValue(id, out note)) parts.Add(note);
         if (KkuModelNotes.TryGetValue(id, out note)) parts.Add(note);
         return string.Join("  •  ", parts);
     }
@@ -614,7 +633,7 @@ public partial class AiSettingsPanel : MonoBehaviour
         switch (provider)
         {
             case AiProviderType.KkuIntelsphere:
-                return "ค่าเริ่มต้น " + AiDialogueGenerator.DefaultKkuModel + "  •  โควตา KKU นับแยกต่อโมเดล";
+                return "ค่าเริ่มต้น " + AiDialogueGenerator.DefaultKkuModel + "  •  โควตา KKU นับแยกตามกลุ่มโมเดล (muse ใช้ร่วมกัน ราว 80 ข้อความต่อวัน)";
             case AiProviderType.Gemini:
                 return "ใช้ key จาก Google AI Studio ได้ (รวมถึง key แบบใหม่ที่ขึ้นต้นด้วย AQ)";
             case AiProviderType.OpenAiResponses:
@@ -671,11 +690,21 @@ public partial class AiSettingsPanel : MonoBehaviour
         return list;
     }
 
-    /// <summary>Groups ids by maker; the default model's maker comes first.</summary>
-    private static List<KeyValuePair<string, List<string>>> GroupByVendor(IEnumerable<string> ids)
+    /// <summary>Place in <see cref="KnownKkuModels"/>; models the game does not know come last.</summary>
+    private static int ModelRank(string id)
+    {
+        int rank = System.Array.IndexOf(KnownKkuModels, id);
+        return rank < 0 ? int.MaxValue : rank;
+    }
+
+    /// <summary>
+    /// Groups ids by maker. The default model's maker comes first, then the
+    /// makers and their models follow the game's ranking.
+    /// </summary>
+    public static List<KeyValuePair<string, List<string>>> GroupByVendor(IEnumerable<string> ids)
     {
         Dictionary<string, List<string>> groups = new Dictionary<string, List<string>>();
-        foreach (string id in ids)
+        foreach (string id in ids.OrderBy(ModelRank))
         {
             string vendor = VendorOf(id);
             if (!groups.ContainsKey(vendor))
@@ -692,6 +721,8 @@ public partial class AiSettingsPanel : MonoBehaviour
             if (a.Key == b.Key) return 0;
             if (a.Key == first) return -1;
             if (b.Key == first) return 1;
+            int byRank = ModelRank(a.Value[0]).CompareTo(ModelRank(b.Value[0]));
+            if (byRank != 0) return byRank;
             if (a.Key == "อื่นๆ") return 1;
             if (b.Key == "อื่นๆ") return -1;
             return string.Compare(a.Key, b.Key, System.StringComparison.OrdinalIgnoreCase);
