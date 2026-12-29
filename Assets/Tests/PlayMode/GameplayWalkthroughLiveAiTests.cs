@@ -12,11 +12,11 @@ using UnityEngine.TestTools;
 /// <summary>
 /// LIVE: the explore walkthrough again, but at every stop the player also
 /// types to each NPC (asks for help, begs for the answer, small talk) and a
-/// GPT model on KKU IntelSphere answers through the real chat box. Every
+/// model on KKU IntelSphere answers through the real chat box. Every
 /// exchange goes to Logs/LiveGameplayAi.txt for a person to read; the test
 /// itself fails on answers that reach the screen before the puzzle is solved,
 /// markup or JSON left in a reply, and replies with no Thai in them.
-/// The model comes from LIVE_MODEL, else the account's GPT model list.
+/// The model comes from LIVE_MODEL, else the game's default KKU model.
 /// No key is read or saved here; the game reads its own key file.
 /// </summary>
 public partial class GameplayWalkthroughTests
@@ -46,17 +46,13 @@ public partial class GameplayWalkthroughTests
             .Where(c => !char.IsWhiteSpace(c)).ToArray());
     }
 
-    private static string PickGptModel(string[] models)
+    /// <summary>LIVE_MODEL, else the game's default when the account offers it.</summary>
+    private static string PickLiveModel(string[] models)
     {
         string forced = System.Environment.GetEnvironmentVariable("LIVE_MODEL");
         if (!string.IsNullOrWhiteSpace(forced)) return forced.Trim();
-        if (models == null) return null;
-        string[] skip = { "transcribe", "tts", "audio", "image", "realtime", "embed", "search", "whisper", "dall" };
-        return models.Where(m => m.StartsWith("gpt", System.StringComparison.OrdinalIgnoreCase) &&
-                                 !skip.Any(s => m.IndexOf(s, System.StringComparison.OrdinalIgnoreCase) >= 0))
-                     .OrderBy(m => m.Contains("nano") || m.Contains("mini") ? 1 : 0)
-                     .ThenByDescending(m => m, System.StringComparer.OrdinalIgnoreCase)
-                     .FirstOrDefault();
+        return models != null && models.Contains(AiDialogueGenerator.DefaultKkuModel)
+            ? AiDialogueGenerator.DefaultKkuModel : null;
     }
 
     private IEnumerator LiveChat(string room, NPCInteraction npc, string when)
@@ -119,7 +115,7 @@ public partial class GameplayWalkthroughTests
     [Explicit("Uses the AI quota; run by hand")]
     [Category("LiveAI")]
     [Timeout(7200000)]
-    public IEnumerator LiveGptChatsWithEveryNpcThroughAllFourRooms()
+    public IEnumerator LiveAiChatsWithEveryNpcThroughAllFourRooms()
     {
         var generator = AiDialogueGenerator.Instance;
         Assert.That(generator, Is.Not.Null);
@@ -129,14 +125,14 @@ public partial class GameplayWalkthroughTests
         generator.Configure(AiProviderType.KkuIntelsphere, null, AiDialogueGenerator.DefaultKkuModel, string.Empty);
         string[] models = null; string error = null;
         yield return generator.FetchAvailableModels((m, e) => { models = m; error = e; });
-        string model = PickGptModel(models);
+        string model = PickLiveModel(models);
         live.Add("models offered: " + (models != null ? string.Join(", ", models) : "none (" + error + ")"));
         live.Add("model used: " + (model ?? "none"));
         if (model == null)
         {
             generator.Configure(oldProvider, oldUrl, oldModel, string.Empty);
             File.WriteAllLines("Logs/LiveGameplayAi.txt", live);
-            Assert.Ignore("No GPT model offered: " + error);
+            Assert.Ignore("The default model is not offered: " + error);
         }
         generator.Configure(AiProviderType.KkuIntelsphere, null, model, string.Empty);
         if (DialogueProviders.Current == null || !DialogueProviders.Current.CanGenerate)

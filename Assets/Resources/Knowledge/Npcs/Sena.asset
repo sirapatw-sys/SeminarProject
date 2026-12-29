@@ -245,6 +245,7 @@ MonoBehaviour:
     emotion: ""
   neutralReplies:
   - "จงกล่าวสิ่งที่มีสาระ หรือมิเช่นนั้นก็จงเงียบเสียเถิด มนุษย์"
+  questionReplies: []
   returnGreetings: []
   startleLines: []
   startleChance: 0.0

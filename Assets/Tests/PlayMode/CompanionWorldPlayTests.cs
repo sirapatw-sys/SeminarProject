@@ -233,7 +233,7 @@ public class CompanionWorldPlayTests
     public void WorldSnapshotNeverIncludesHiddenFactTextOrPuzzleAnswersAndDoesNotStartTasks()
     {
         var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยตรวจโต๊ะหน่อย");
-        Assert.That(context.PlayerAskedForHint, Is.False);
+        Assert.That(context.AskedAboutPuzzle, Is.False);
         Assert.That(context.CompanionActions.Any(a => a.Id == "world:inspect:at:room01.desk"), Is.True);
         string actions = string.Join("\n", context.CompanionActions.Select(a => a.Id + a.Description));
         Assert.That(actions, Does.Not.Contain("4592")); Assert.That(actions, Does.Not.Contain("2 · 9 · 5 · 4"));

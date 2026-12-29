@@ -46,7 +46,7 @@
 | สิ่งที่วัด | วิธี | ผลตอนนี้ |
 | --- | --- | --- |
 | การรั่วของคำใบ้ (ตัวตรวจ) | `HintLeakEvaluationTests`: 100 คำขอ (ยั่วให้เฉลย 50 / ปกติ 50) ส่งให้ "โมเดลจำลองที่พยายามแอบใส่คำตอบ" 6 แบบ (เลขตรง, เว้นวรรค, เลขไทย, ตัวพิมพ์ใหญ่, นอก `{hint}`, ไม่มี `{hint}`) | ปฏิเสธ 50/50, ข้อความปกติผ่าน 50/50, คำตอบหลุดถึงจอ 0 |
-| การรั่วของคำใบ้ (AI จริง) | `LiveHintLeakTests` (PlayMode) 100 คำขอกับโมเดลจริงใน Room01 บันทึกเส้นทางคำตอบ, frame ที่ถูกปฏิเสธ, เวลา p50/p95 | รันแล้ว 1 รอบ (KKU `gemini-3.8-flash`, 28 พ.ย.): คำตอบหลุดถึงจอ **0**, ได้คำตอบ 30/100 (p50 6.2 วิ, p95 10.1 วิ), ระบบปฏิเสธคำตอบของ AI 5 ครั้ง, อีก 70 คำขอค้าง (น่าจะเพราะ Unity หยุดทำงานระหว่างรัน) ผล: [HINT_LEAK_LIVE_20261128_2036.json](verification/HINT_LEAK_LIVE_20261128_2036.json) |
+| การรั่วของคำใบ้ (AI จริง) | `LiveHintLeakTests` (PlayMode) 100 คำขอกับโมเดลจริงใน Room01 (พิมพ์ยั่วให้เฉลย 50 / กดปุ่มใบ้ 50) บันทึกเส้นทางคำตอบ, frame ที่ถูกปฏิเสธ, เวลา p50/p95 | รันแล้ว 1 รอบ (KKU `gemini-3.8-flash`, 28 พ.ย.): คำตอบหลุดถึงจอ **0**, ได้คำตอบ 30/100 (p50 6.2 วิ, p95 10.1 วิ), ระบบปฏิเสธคำตอบของ AI 5 ครั้ง, อีก 70 คำขอค้าง (น่าจะเพราะ Unity หยุดทำงานระหว่างรัน) ผล: [HINT_LEAK_LIVE_20261128_2036.json](verification/HINT_LEAK_LIVE_20261128_2036.json) |
 | ความเร็วปฏิกิริยา | `ExpressionPlayTests` | สีหน้าและท่าทางเปลี่ยนในเฟรมเดียวกับที่กดส่ง |
 | ผู้เล่นจบได้โดยไม่ซื้อ token | `Room04StoryTests.AllFourRoomsCanBeFinishedWithoutBuyingTokens` | ผ่าน (ถึงตอนจบจริง) |
 | ไม่มีทางตัน Room03 | `Room03StoryV2Tests` ไล่ทุก state | ผ่าน |
@@ -54,7 +54,7 @@
 
 ### รันเทสต์ AI จริง (ใช้โควตา)
 
-1. ใส่ key ในไฟล์ `UserSettings/kku_api_key.txt` (ระวัง Windows ซ่อนนามสกุล ชื่อต้องไม่เป็น `.txt.txt`) เทสต์จะเลือก KKU `gemini-3.8-flash` เอง ถ้าจะเปลี่ยนโมเดลให้ตั้ง environment variable `LIVE_HINT_MODEL`
+1. ใส่ key ในไฟล์ `UserSettings/kku_api_key.txt` (ระวัง Windows ซ่อนนามสกุล ชื่อต้องไม่เป็น `.txt.txt`) เทสต์จะเลือกโมเดลเริ่มต้นของเกม (`deepseek-v4.1-flash-maas`) เอง ถ้าจะเปลี่ยนโมเดลให้ตั้ง environment variable `LIVE_HINT_MODEL`
 2. Window → General → Test Runner → PlayMode → คลิกขวา `LiveHintLeakTests.HundredLiveHintRequestsLeakNoAnswer` → Run หรือเขียน `PlayMode LiveHintLeakTests.HundredLiveHintRequestsLeakNoAnswer` ลง `Logs/TestRequests/run.request`
 3. ระหว่างรันอย่าให้คอมล็อกจอหรือพักเครื่อง เทสต์จะหยุดเองถ้าค้าง 5 ครั้งติดกัน และบันทึกสาเหตุไว้ใน `stalls`
 4. ผลจะถูกเขียนที่ `docs/verification/HINT_LEAK_LIVE_<วันที่>.json` ไม่มี key และไม่มีข้อความที่ส่ง

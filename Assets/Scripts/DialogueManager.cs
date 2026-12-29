@@ -184,6 +184,9 @@ public class DialogueManager : MonoBehaviour
         return null;
     }
 
+    public const string HintButtonNotice =
+        "\n<size=75%><color=#8E97AD>อยากได้คำใบ้ กดปุ่ม \"ใบ้\" ด้านล่าง</color></size>";
+
     public static string HintTierLabel(HintTier tier)
     {
         switch (tier)
@@ -1728,7 +1731,7 @@ public class DialogueManager : MonoBehaviour
         GameState state = GameState.Instance;
         if (state != null && !string.IsNullOrWhiteSpace(activeNpcId))
         {
-            if (answerReply == null && knowledge.HasData && knowledge.PlayerAskedForHint)
+            if (answerReply == null && knowledge.HasData && knowledge.AskedAboutPuzzle)
                 relationshipDelta = Mathf.Min(0, relationshipDelta);
             relationshipDelta = NpcReplyPolicy.RepetitionAdjustedGain(
                 state, activeNpcId, playerMessage, relationshipDelta);
@@ -1781,13 +1784,17 @@ public class DialogueManager : MonoBehaviour
                 ResponseInsights.KindPercent(judgedDelta),
                 state.GetRelationship(activeNpcId))
             : string.Empty;
+        // Typing gives no hints, so a puzzle question says where they are.
+        string hintNotice = answerReply == null && knowledge.HasData && knowledge.AskedAboutPuzzle &&
+            !knowledge.PlayerAskedForHint && knowledge.Npc != null && knowledge.Npc.givesHints
+            ? HintButtonNotice : string.Empty;
         SetDialogueText(
             "<color=#69D0D8><b>คุณ:</b></color> " +
             EscapeRichText(playerMessage) +
             "\n\n<color=#E8B950><b>" +
             EscapeRichText(activeSpeakerName) +
             ":</b></color> " + EscapeRichText(reply.reply) +
-            insight + serviceNotice);
+            insight + hintNotice + serviceNotice);
         AnimateSpeakerForText(reply.reply);
         // The reply's own face and gesture when the NPC has them, otherwise
         // the reaction to how the player spoke.

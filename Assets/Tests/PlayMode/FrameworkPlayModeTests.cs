@@ -425,7 +425,7 @@ public class FrameworkPlayModeTests
         Assert.That(DialogueManager.IsDialogueOpen, Is.False);
     }
     [UnityTest]
-    public IEnumerator TypedHintIsAuthoredJournaledAndDialogueCanBeClosed()
+    public IEnumerator TypedHintRequestWritesNoHintAndDialogueCanBeClosed()
     {
         yield return SceneManager.LoadSceneAsync("Room01");
         yield return null;
@@ -436,8 +436,8 @@ public class FrameworkPlayModeTests
         int relationship = state.GetRelationship("Alice");
         Type("ช่วยใบ้หน่อย");
         var log = state.GetConversationLog("Alice");
-        Assert.That(log[log.Count - 1].Text, Is.EqualTo(expected.reply));
-        Assert.That(state.GetJournal().Count, Is.GreaterThan(0));
+        Assert.That(log[log.Count - 1].Text, Is.Not.EqualTo(expected.reply));
+        foreach (var entry in state.GetJournal()) Assert.That(entry.Id, Does.Not.StartWith("hint."));
         Assert.That(state.GetRelationship("Alice"), Is.EqualTo(relationship));
         DialogueManager.Instance.HideDialogue();
         Assert.That(DialogueManager.IsDialogueOpen, Is.False);

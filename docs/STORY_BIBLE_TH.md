@@ -203,9 +203,9 @@ Room04 ใช้ผังและ collider เดียวกับ Room01 พ�
 
 ### กระดานสรุปความจริง (Deduction Board) — 4 คำถาม
 
-แต่ละคำถามเลือกคำตอบ 1 ข้อ และแนบหลักฐาน 2 ชิ้นที่สนับสนุน ระบบตรวจทั้งคำตอบและหลักฐาน หลักฐานมี 3 แบบ: RoomFact ที่เปิดแล้วจากห้องใดก็ได้ (case file), flag ของเกม (เช่น `lullaby_finished`) และความลับ NPC ที่ "เคยเล่าแล้ว" (flag `secret.<npc>.<id>.told` ที่ `DialogueManager.RememberToldSecrets` ตั้งอยู่แล้ว) `journal_handwriting` คือ fact ของ Room04 ที่เปิดเมื่อเข้าห้อง ("ลายมือในสมุดบันทึกของผม")
+แต่ละคำถามเลือกคำตอบ 1 ข้อ และแนบหลักฐาน 1 ชิ้นที่สนับสนุน (เดิม 2 ชิ้น ลดหลัง playtest PR #9) ระบบตรวจทั้งคำตอบและหลักฐาน หลักฐานมี 3 แบบ: RoomFact ที่เปิดแล้วจากห้องใดก็ได้ (case file), flag ของเกม (เช่น `lullaby_finished`) และความลับ NPC ที่ "เคยเล่าแล้ว" (flag `secret.<npc>.<id>.told` ที่ `DialogueManager.RememberToldSecrets` ตั้งอยู่แล้ว) `journal_handwriting` คือ fact ของ Room04 ที่เปิดเมื่อเข้าห้อง ("ลายมือในสมุดบันทึกของผม")
 
-| # | คำถาม | คำตอบที่ถูก | หลักฐานที่ยอมรับ (ต้องครบ 2 จาก) | คำตอบหลอก |
+| # | คำถาม | คำตอบที่ถูก | หลักฐานที่ยอมรับ (ใช้ 1 ชิ้น) | คำตอบหลอก |
 | --- | --- | --- | --- | --- |
 | Q1 | ใครเขียนข้อความหลังภาพ? | ตัวผมเองในรอบก่อน | `same_handwriting`, `door_tally`, `chest_tally`, `eighth_mark`, `sena_tally` | อาร์เธอร์ / อลิซ / เซนะ |
 | Q2 | ใครหยุดนาฬิกา? | ลิลี่ | `wall_clock_three`, `stopped_clock`, `stelle_saw_girl`, `mirror_message` | เซนะ / รินะ |

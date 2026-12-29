@@ -146,13 +146,26 @@ public class HintPurchasePlayTests
     }
 
     [UnityTest]
-    public IEnumerator TypedHintRequestsStayFree()
+    public IEnumerator TypedHintRequestsGiveNoHintAndPointToTheButton()
     {
         var input = (TMP_InputField)Field(Dialogue, "chatInput");
-        input.text = "ขอคำใบ้หน่อยได้ไหม";
-        Dialogue.SendTypedMessage();
+        foreach (string message in new[] { "ขอคำใบ้หน่อยได้ไหม", "อลิซ ประตูนั้น จะเปิดได้ยังไง" })
+        {
+            input.text = message;
+            Dialogue.SendTypedMessage();
+            yield return null; yield return null;
+            Assert.That(Busy, Is.False);
+            Assert.That(HintWallet.Balance(State), Is.EqualTo(3));
+            Assert.That(State.GetJournal().Any(e => e.Id.StartsWith("hint.")), Is.False, message);
+            string text = ((TMP_Text)Field(Dialogue, "dialogueText")).text;
+            Assert.That(text, Does.Contain(DialogueManager.HintButtonNotice), message);
+            foreach (PuzzleStep step in KnowledgeLibrary.GetRoom("Room01").steps)
+                foreach (string hint in new[] { step.nudgeHint, step.vagueHint, step.normalHint, step.explicitHint })
+                    if (!string.IsNullOrWhiteSpace(hint)) Assert.That(text, Does.Not.Contain(hint), message);
+        }
+        Assert.That(Dialogue.TryRequestTieredHint(HintTier.Nudge), Is.Null, "the button still gives one");
         yield return null; yield return null;
-        Assert.That(Busy, Is.False);
-        Assert.That(HintWallet.Balance(State), Is.EqualTo(3));
+        Assert.That(State.GetJournal().Any(e => e.Id.StartsWith("hint.")), Is.True);
+        Assert.That(((TMP_Text)Field(Dialogue, "dialogueText")).text, Does.Not.Contain(DialogueManager.HintButtonNotice));
     }
 }

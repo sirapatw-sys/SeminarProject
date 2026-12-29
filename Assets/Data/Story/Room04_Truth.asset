@@ -46,7 +46,7 @@ MonoBehaviour:
       acceptedEvidence:
       - chest_tally
       wrongFeedback: "ไม่ใช่นางฟ้า... นางแค่นับเรา ลายมือนั่นของผมเอง"
-    requiredEvidenceCount: 2
+    requiredEvidenceCount: 1
   - questionId: q2
     prompt: "ใครหยุดนาฬิกาทุกเรือนไว้ที่ตีสาม?"
     options:
@@ -71,7 +71,7 @@ MonoBehaviour:
       correct: 0
       acceptedEvidence: []
       wrongFeedback: "ไม่ใช่รินะ... ใครกันที่เขียนบนกระจกว่าเพลงของหนูหายไป"
-    requiredEvidenceCount: 2
+    requiredEvidenceCount: 1
   - questionId: q3
     prompt: "ทำไมคืนนี้ถึงไม่จบ?"
     options:
@@ -99,7 +99,7 @@ MonoBehaviour:
       acceptedEvidence:
       - chest_tally
       wrongFeedback: "เซนะไม่ได้ขังเรา... ใครกันที่ยังรอใครอยู่ในบ้านหลังนี้"
-    requiredEvidenceCount: 2
+    requiredEvidenceCount: 1
   - questionId: q4
     prompt: "ต้องทำอะไรให้เช้ามาถึง?"
     options:
@@ -123,7 +123,7 @@ MonoBehaviour:
       correct: 0
       acceptedEvidence: []
       wrongFeedback: "หนีไม่พ้นหรอก... เราลองหนีมาเจ็ดคืนแล้ว"
-    requiredEvidenceCount: 2
+    requiredEvidenceCount: 1
   evidenceLabels:
   - evidenceId: flag:alice_brother_unlocked
     title: "เรื่องน้องชายของอลิซ"

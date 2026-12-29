@@ -43,18 +43,22 @@ namespace MysteryGame.Knowledge
                     subjects.AddRange(MysteryGame.Companions.CompanionDialogueCommands.MatchingNames(message, station));
             }
             bool worldRequest = companion && MysteryGame.Companions.CompanionWorldCommands.IsRequest(message, roomId);
-            var context = Build(npcId, roomId, state,
+            // Typing never earns a hint, however it is worded; only the button does.
+            // The reading still matters: such a message starts no companion action.
+            var context = Build(npcId, roomId, state, false);
+            context.AskedAboutPuzzle =
                 !worldRequest && !(companion && (MysteryGame.Companions.CompanionNaturalRequests.IsEvidenceRequest(message, room) ||
                     MysteryGame.Companions.CompanionNaturalRequests.IsJoinRequest(message) ||
                     MysteryGame.Companions.CompanionNaturalRequests.CanProposeJoin(message, room))) &&
-                PlayerIntentClassifier.IsAskingForHint(message, room != null ? room.gameplayTerms : null, subjects));
+                PlayerIntentClassifier.IsAskingForHint(
+                    PlayerIntentClassifier.WithoutAddress(message, context.Npc != null ? context.Npc.AddressNames : null), room != null ? room.gameplayTerms : null, subjects);
             if (companion)
             {
                 MysteryGame.Companions.CompanionWorldCommands.ScopeActions(context, message);
                 context.RecentMemories.Clear();
                 context.RecentMemories.AddRange(NpcMemoryRecall.Select(state.GetNpcMemory(npcId), message, scenario, MemoryLimit));
             }
-            if (!companion || context.PlayerAskedForHint) return context;
+            if (!companion || context.AskedAboutPuzzle) return context;
             if (worldRequest) return context;
             foreach (var station in scenario.stations)
             {
@@ -97,6 +101,7 @@ namespace MysteryGame.Knowledge
                 Room = KnowledgeLibrary.GetRoom(roomId),
                 Npc = KnowledgeLibrary.GetNpc(npcId),
                 PlayerAskedForHint = playerAskedForHint || request != null,
+                AskedAboutPuzzle = playerAskedForHint || request != null,
                 Request = request,
             };
 

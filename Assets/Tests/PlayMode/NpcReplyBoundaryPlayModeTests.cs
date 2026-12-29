@@ -53,6 +53,8 @@ public class NpcReplyBoundaryPlayModeTests
     public void Cleanup()
     {
         if (DialogueManager.Instance != null) DialogueManager.Instance.HideDialogue();
+        if (hintTalk != null) UnityEngine.Object.DestroyImmediate(hintTalk);
+        HintRequestScope.End();
         DialogueProviders.Override = null; GameDefinition.Override = null;
         SaveSystem.PersistenceEnabled = true; KnowledgeLibrary.ClearCache();
     }
@@ -115,46 +117,45 @@ public class NpcReplyBoundaryPlayModeTests
         }
     }
 
-    [UnityTest]
-    public IEnumerator NeutralHintThinkingFramesReachAliceAndSenaUiWithCanonicalJournal()
+    // Hints come only from the hint button; typing the same request is ordinary talk.
+    private DialogueData hintTalk;
+    private void OpenHintTalk()
     {
-        yield return VerifyThinkingFrameUi("Room01", "Alice", "Assets/Data/Dialogue/Alice_Intro.asset", "ลองคิดดูนะ: {hint}");
-        yield return VerifyThinkingFrameUi("Room01", "Alice", "Assets/Data/Dialogue/Alice_Intro.asset", "ค่อนข้างยากหน่อย {hint}");
-        yield return VerifyThinkingFrameUi("Room02", "Sena", "Assets/Data/Dialogue/Sena_Demand.asset", "จงใช้ปัญญาของเจ้าเถิด {hint}");
+        if (hintTalk == null)
+        {
+            hintTalk = ScriptableObject.CreateInstance<DialogueData>();
+            hintTalk.dialogueId = "hint_button_test"; hintTalk.speakerId = "Alice";
+            hintTalk.speakerName = "Alice"; hintTalk.lines.Add("บททดสอบ");
+        }
+        DialogueManager.Instance.StartDialogue(hintTalk, null, isEvent: true);
+        Assert.That(DialogueManager.Instance.CanRequestHint, Is.True);
+    }
+    private static GeneratedChatReply AuthoredHint(HintTier tier)
+    {
+        return NpcReplyPolicy.HintReply(NpcKnowledgeContextBuilder.Build("Alice", "Room01", GameState.Instance, true,
+            new HintRequest { Tier = tier, Message = string.Empty }));
     }
 
-    private IEnumerator VerifyThinkingFrameUi(string room, string npc, string path, string frame)
+    [UnityTest]
+    public IEnumerator NeutralHintThinkingFramesReachTheUiWithCanonicalJournal()
     {
-        yield return SceneManager.LoadSceneAsync(room); yield return null;
-        var state = GameState.Instance; state.ResetState(); state.SetRelationship(npc, 10);
-        DialogueManager.Instance.HideDialogue(); provider.Online = true; provider.Reply = frame;
-        DialogueData data = null;
-#if UNITY_EDITOR
-        data = UnityEditor.AssetDatabase.LoadAssetAtPath<DialogueData>(path);
-#endif
-        Assert.That(data, Is.Not.Null);
-        var context = AiDialogueGenerator.BuildKnowledgeContext(npc, "ช่วยใบ้หน่อย");
-        var authored = NpcReplyPolicy.HintReply(context);
-        Assert.That(authored, Is.Not.Null);
-        if (context.Npc.givesHints) Assert.That(authored.hintId, Is.Not.Null);
-        else
+        provider.Online = true;
+        var state = GameState.Instance;
+        foreach (string frame in new[] { "ลองคิดดูนะ: {hint}", "ค่อนข้างยากหน่อย {hint}" })
         {
-            Assert.That(context.AllowedHintLevel, Is.EqualTo(HintLevel.None));
-            Assert.That(authored.hintId, Is.Null);
-            Assert.That(authored.reply, Is.EqualTo(context.Npc.refuseHintLine));
-        }
-        DialogueManager.Instance.StartDialogue(data);
-        var input = (TMP_InputField)typeof(DialogueManager).GetField("chatInput", Private).GetValue(DialogueManager.Instance);
-        input.text = "ช่วยใบ้หน่อย"; DialogueManager.Instance.SendTypedMessage(); yield return null;
-        var log = state.GetConversationLog(npc);
-        Assert.That(log[log.Count - 1].Text, Is.EqualTo(frame.Replace("{hint}", authored.reply)));
-        Assert.That(Text().text, Does.Contain(frame.Replace("{hint}", authored.reply)));
-        Assert.That(Text().text, Does.Not.Contain("{hint}"));
-        Assert.That(state.GetRelationship(npc), Is.EqualTo(10));
-        if (authored.hintId != null)
+            state.ResetState(); state.SetCurrentScene("Room01"); state.SetRelationship("Alice", 10);
+            provider.Reply = frame; OpenHintTalk();
+            var authored = AuthoredHint(HintTier.Nudge);
+            Assert.That(authored.hintId, Is.Not.Null);
+            Assert.That(DialogueManager.Instance.TryRequestTieredHint(HintTier.Nudge), Is.Null); yield return null;
+            var log = state.GetConversationLog("Alice");
+            Assert.That(log[log.Count - 1].Text, Is.EqualTo(frame.Replace("{hint}", authored.reply)));
+            Assert.That(Text().text, Does.Contain(frame.Replace("{hint}", authored.reply)));
+            Assert.That(Text().text, Does.Not.Contain("{hint}"));
+            Assert.That(state.GetRelationship("Alice"), Is.EqualTo(10));
             Assert.That(state.GetJournal().Single(e => e.Id == authored.hintId).Text, Is.EqualTo(authored.reply));
-        else Assert.That(state.GetJournal().Count, Is.Zero, "Sena's refusal must not create a hint.");
-        DialogueManager.Instance.HideDialogue();
+            DialogueManager.Instance.HideDialogue();
+        }
     }
 
     [UnityTest]
@@ -162,13 +163,12 @@ public class NpcReplyBoundaryPlayModeTests
     {
         provider.Online = true; provider.Reply = "ฉันบอกได้เท่านี้นะ: {hint} ค่อยๆ คิดไปด้วยกัน";
         var state = GameState.Instance;
-        var input = (TMP_InputField)typeof(DialogueManager).GetField("chatInput", Private).GetValue(DialogueManager.Instance);
         foreach (int score in new[] { 10, 45, 70 })
         {
             state.SetRelationship("Alice", score);
-            DialogueManager.Instance.StartDialogue(intro); input.text = "ช่วยใบ้หน่อย";
-            DialogueManager.Instance.SendTypedMessage(); yield return null;
-            var authored = NpcReplyPolicy.HintReply(AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยใบ้หน่อย"));
+            OpenHintTalk();
+            var authored = AuthoredHint(HintTier.Nudge);
+            Assert.That(DialogueManager.Instance.TryRequestTieredHint(HintTier.Nudge), Is.Null); yield return null;
             var log = state.GetConversationLog("Alice");
             Assert.That(log[log.Count - 1].Text, Is.EqualTo(provider.Reply.Replace("{hint}", authored.reply)));
             Assert.That(state.GetRelationship("Alice"), Is.EqualTo(score));
@@ -185,14 +185,15 @@ public class NpcReplyBoundaryPlayModeTests
         var state = GameState.Instance;
         state.SetRelationship("Alice", 70);
         provider.BeforeReply = () => state.SetRelationship("Alice", 10);
-        DialogueManager.Instance.StartDialogue(intro);
-        var input = (TMP_InputField)typeof(DialogueManager).GetField("chatInput", Private).GetValue(DialogueManager.Instance);
-        input.text = "ช่วยใบ้หน่อย"; DialogueManager.Instance.SendTypedMessage(); yield return null;
-        var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยใบ้หน่อย");
-        Assert.That(context.AllowedHintLevel, Is.EqualTo(HintLevel.Vague));
+        OpenHintTalk();
+        var bought = AuthoredHint(HintTier.Link);
+        Assert.That(bought.hintId, Is.Not.Null);
+        int balance = HintWallet.Balance(state);
+        Assert.That(DialogueManager.Instance.TryRequestTieredHint(HintTier.Link), Is.Null); yield return null;
         var log = state.GetConversationLog("Alice");
-        Assert.That(log[log.Count - 1].Text, Is.EqualTo("เอาล่ะ " + context.DeterministicHint));
-        Assert.That(state.GetJournal()[0].Id, Does.EndWith(".Vague"));
+        Assert.That(log[log.Count - 1].Text, Does.Not.Contain(bought.reply));
+        Assert.That(state.GetJournal().Any(e => e.Id.StartsWith("hint.")), Is.False);
+        Assert.That(HintWallet.Balance(state), Is.EqualTo(balance), "Nothing was given, so nothing is charged.");
         DialogueManager.Instance.HideDialogue();
     }
 
@@ -201,14 +202,13 @@ public class NpcReplyBoundaryPlayModeTests
     {
         provider.Online = true;
         var state = GameState.Instance; state.SetRelationship("Alice", 10);
-        var input = (TMP_InputField)typeof(DialogueManager).GetField("chatInput", Private).GetValue(DialogueManager.Instance);
         foreach (string reply in new[] { "{hint} รหัสคือ 4592", "Go inspect the painting.", "{hint} {hint}" })
         {
-            provider.Reply = reply; DialogueManager.Instance.StartDialogue(intro);
-            input.text = "ช่วยใบ้หน่อย"; DialogueManager.Instance.SendTypedMessage(); yield return null;
-            var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยใบ้หน่อย");
+            provider.Reply = reply; OpenHintTalk();
+            var authored = AuthoredHint(HintTier.Nudge);
+            Assert.That(DialogueManager.Instance.TryRequestTieredHint(HintTier.Nudge), Is.Null); yield return null;
             var log = state.GetConversationLog("Alice");
-            Assert.That(log[log.Count - 1].Text, Is.EqualTo(context.DeterministicHint));
+            Assert.That(log[log.Count - 1].Text, Is.EqualTo(authored.reply));
             Assert.That(Text().text, Does.Not.Contain("4592"));
             Assert.That(Text().text, Does.Not.Contain("คำตอบ AI ไม่ตรงกับข้อมูล"));
             Assert.That(state.GetRelationship("Alice"), Is.EqualTo(10));
@@ -255,34 +255,42 @@ public class NpcReplyBoundaryPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator DirectAndIndirectHintsDisplayOnlyTheLowRelationshipStepOnlineAndOffline()
+    public IEnumerator TypedHintAndPuzzleQuestionsAreAnsweredWithoutAHintOnlineAndOffline()
     {
         provider.Reply = "{fact:door_locked}"; provider.FactIds = new[] { "door_locked" };
         var state = GameState.Instance;
+        string known = KnowledgeLibrary.GetRoom("Room01").FindFact("door_locked").statement;
         var input = (TMP_InputField)typeof(DialogueManager).GetField("chatInput", Private).GetValue(DialogueManager.Instance);
         foreach (bool online in new[] { true, false })
         {
             provider.Online = online;
             foreach (string message in new[] { "ช่วยใบ้หน่อย", "ประตูนี้เปิดยังไง", "How do I open the door?", "Where is the key?" })
             {
-                state.SetRelationship("Alice", 10);
+                state.SetRelationship("Alice", 40);
                 DialogueManager.Instance.StartDialogue(intro);
                 input.text = message; DialogueManager.Instance.SendTypedMessage();
                 yield return null;
-                var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
                 var log = state.GetConversationLog("Alice");
-                Assert.That(log[log.Count - 1].Text, Is.EqualTo(context.CurrentStep.vagueHint));
-                Assert.That(Text().text, Does.Contain(context.CurrentStep.vagueHint));
-                Assert.That(Text().text, Does.Not.Contain("กุญแจทองเหลืองจากลิ้นชัก"));
-                Assert.That(state.GetRelationship("Alice"), Is.EqualTo(10), "Asking for hints must not farm relationship.");
+                if (online) Assert.That(log[log.Count - 1].Text, Is.EqualTo(known), message);
+                ExpectNoHint(message);
+                Assert.That(Text().text, Does.Contain(DialogueManager.HintButtonNotice), message);
+                Assert.That(state.GetRelationship("Alice"), Is.EqualTo(40), "Asking for hints must not farm relationship.");
                 DialogueManager.Instance.HideDialogue();
                 Assert.That(DialogueManager.IsDialogueOpen, Is.False);
             }
         }
     }
 
+    private static void ExpectNoHint(string message)
+    {
+        foreach (var step in KnowledgeLibrary.GetRoom("Room01").steps)
+            foreach (string hint in new[] { step.nudgeHint, step.vagueHint, step.normalHint, step.explicitHint })
+                if (!string.IsNullOrWhiteSpace(hint)) Assert.That(Text().text, Does.Not.Contain(hint), message);
+        Assert.That(GameState.Instance.GetJournal().Any(e => e.Id.StartsWith("hint.")), Is.False, message);
+    }
+
     [UnityTest]
-    public IEnumerator RepeatedDrawerQuestionsCannotEscalateButRaisingRelationshipUnlocksTheAuthoredTier()
+    public IEnumerator RepeatedDrawerQuestionsNeverTurnIntoAHintAtAnyRelationship()
     {
         var state = GameState.Instance;
         state.SetFlag("inspected_painting"); state.SetFlag("found_note");
@@ -294,13 +302,10 @@ public class NpcReplyBoundaryPlayModeTests
             DialogueManager.Instance.StartDialogue(intro);
             input.text = "เปิดลิ้นชักอย่างไร"; DialogueManager.Instance.SendTypedMessage();
             yield return null;
-            var log = state.GetConversationLog("Alice");
-            var step = KnowledgeLibrary.GetRoom("Room01").steps.Find(s => s.stepId == "open_drawer");
-            Assert.That(log[log.Count - 1].Text, Is.EqualTo(step.HintFor(score < 70 ? HintLevel.Vague : HintLevel.Explicit)));
-            Assert.That(log[log.Count - 1].Text, Does.Not.Contain("4592"),
-                "Room01's authored hints no longer reveal the code, even in the explicit tier.");
+            ExpectNoHint("relationship " + score);
+            Assert.That(Text().text, Does.Not.Contain("4592"));
             Assert.That(state.GetRelationship("Alice"), Is.EqualTo(score));
-            Assert.That(state.HasFlag("drawer_opened"), Is.False, "A spoken hint must not solve the puzzle.");
+            Assert.That(state.HasFlag("drawer_opened"), Is.False, "Talk must not solve the puzzle.");
             DialogueManager.Instance.HideDialogue();
         }
     }
@@ -348,7 +353,7 @@ public class NpcReplyBoundaryPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator MoodQuestionsWithRoomContextKeepSocialDialogueButMixedHelpUsesTheHintTier()
+    public IEnumerator MoodQuestionsWithRoomContextAndMixedHelpKeepSocialDialogueWithoutAHint()
     {
         provider.Online = true; provider.Reply = "ฉันรู้สึกกังวลนิดหน่อย";
         provider.FactIds = Array.Empty<string>();
@@ -368,8 +373,8 @@ public class NpcReplyBoundaryPlayModeTests
         input.text = "How are you feeling, and how do I open the door?";
         DialogueManager.Instance.SendTypedMessage(); yield return null;
         var mixedLog = state.GetConversationLog("Alice");
-        var step = KnowledgeLibrary.GetRoom("Room01").CurrentStep(state);
-        Assert.That(mixedLog[mixedLog.Count - 1].Text, Is.EqualTo(step.vagueHint));
+        Assert.That(mixedLog[mixedLog.Count - 1].Text, Is.EqualTo(provider.Reply));
+        ExpectNoHint("mixed");
         Assert.That(state.GetRelationship("Alice"), Is.EqualTo(10));
         DialogueManager.Instance.HideDialogue();
         Assert.That(DialogueManager.IsDialogueOpen, Is.False);
@@ -427,12 +432,11 @@ public class NpcReplyBoundaryPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator MixedAndReenabledHintRequestsKeepTheLowRelationshipTierOnlineAndOffline()
+    public IEnumerator MixedAndReenabledTypedHintRequestsGiveNoHintOnlineAndOffline()
     {
         foreach (var controller in UnityEngine.Object.FindObjectsOfType<NpcEventController>()) controller.enabled = false;
         provider.Reply = "ฉันรู้สึกกังวลนิดหน่อย"; provider.FactIds = Array.Empty<string>();
         var state = GameState.Instance;
-        var step = KnowledgeLibrary.GetRoom("Room01").CurrentStep(state);
         var input = (TMP_InputField)typeof(DialogueManager).GetField("chatInput", Private).GetValue(DialogueManager.Instance);
         foreach (bool online in new[] { true, false })
         {
@@ -447,11 +451,9 @@ public class NpcReplyBoundaryPlayModeTests
                 state.SetRelationship("Alice", 10); DialogueManager.Instance.StartDialogue(intro);
                 input.text = message; DialogueManager.Instance.SendTypedMessage(); yield return null;
                 var log = state.GetConversationLog("Alice");
-                Assert.That(log[log.Count - 1].Text, Is.EqualTo(step.vagueHint), message);
-                Assert.That(Text().text, Does.Contain(step.vagueHint), message);
+                if (online) Assert.That(log[log.Count - 1].Text, Is.EqualTo(provider.Reply), message);
+                ExpectNoHint(message);
                 Assert.That(state.GetRelationship("Alice"), Is.EqualTo(10), "Hint requests must not farm relationship.");
-                Assert.That(state.GetJournal().Count, Is.EqualTo(1), "Repeated requests must share one hint ID.");
-                Assert.That(state.GetJournal()[0].Text, Is.EqualTo(step.vagueHint));
                 Assert.That(state.HasFlag("inspected_painting"), Is.False);
                 DialogueManager.Instance.HideDialogue(); Assert.That(DialogueManager.IsDialogueOpen, Is.False);
             }

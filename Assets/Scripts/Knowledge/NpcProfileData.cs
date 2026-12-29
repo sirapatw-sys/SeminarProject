@@ -162,6 +162,12 @@ namespace MysteryGame.Knowledge
 
         public string emotion;
 
+        /// <summary>Set off by the situation alone, whatever the player says.</summary>
+        public bool MatchesAnyMessage
+        {
+            get { return answerPuzzle == null && intent == PlayerIntent.None && (keywords == null || keywords.Count == 0); }
+        }
+
         public bool Matches(string message, PlayerIntent detected, GameState state)
         {
             if (answerPuzzle != null && state != null && state.HasFlag(answerPuzzle.solvedFlag)) return false;
@@ -228,6 +234,21 @@ namespace MysteryGame.Knowledge
         public string npcId;
 
         public string displayName;
+
+        [Tooltip("Other names and spellings players call this NPC, e.g. the Thai spelling. The names in displayName count already.")]
+        public List<string> calledNames = new List<string>();
+
+        /// <summary>Every name a message may address this NPC by.</summary>
+        public IEnumerable<string> AddressNames
+        {
+            get
+            {
+                yield return npcId;
+                foreach (string part in (displayName ?? string.Empty).Split('(', ')')) yield return part;
+                if (calledNames != null)
+                    foreach (string name in calledNames) yield return name;
+            }
+        }
 
         [Tooltip("What anyone in the same room sees at a glance. Other NPCs are told this when this NPC is in their room.")]
         [TextArea(2, 3)] public string appearance;
@@ -355,6 +376,10 @@ namespace MysteryGame.Knowledge
 
         [TextArea(2, 4)]
         public List<string> neutralReplies = new List<string>();
+
+        [TextArea(2, 4)]
+        [Tooltip("Said when the player asked something and no answer is available, before rules that match any message. Empty: neutral replies.")]
+        public List<string> questionReplies = new List<string>();
 
         [Header("Returning to talk")]
         [Tooltip("Opening line when the player comes back. Picked by relationship; first match wins.")]

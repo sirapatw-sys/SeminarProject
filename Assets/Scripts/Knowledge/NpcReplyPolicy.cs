@@ -72,8 +72,9 @@ namespace MysteryGame.Knowledge
             @"(?:^|[.!?;])\s*" + CompanionEnglishModifiers + @"(?:" + CompanionEnglishCompleted + @"|(?:all\s+)?done\b)" +
             @"(?=\s+(?:it|this|that|for\s+(?:you|us))\b|[.!?;]|$)"),
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        private static readonly Regex GameplayDirection = new Regex(
-            @"(?:ไป|ลอง|จง).{0,24}(?:ค้น|สำรวจ|ตรวจ|หยิบ|ไข|ปลด)");
+        // The text it reads is normalized, which splits the vowel in "สำรวจ".
+        private static readonly Regex GameplayDirection = new Regex(RemoveInvisibleCharacters(
+            @"(?:ไป|ลอง|จง).{0,24}(?:ค้น|สำรวจ|ตรวจ|หยิบ|ไข|ปลด|สังเกต|มองหา|หาดู|ดู(?:รอบ|ให้ดี|ดี\s*ๆ))"));
         private static readonly Regex EnglishGameplayDirection = new Regex(
             @"\b(?:go|try|(?:you|we)\s+(?:should|must|need\s+to))\s+(?:to\s+|and\s+)?" +
             @"(?:inspect(?:ing)?|examin(?:e|ing)|search(?:ing)?|explor(?:e|ing)|investigat(?:e|ing)|read(?:ing)?)\b",
@@ -167,8 +168,8 @@ namespace MysteryGame.Knowledge
             if (string.IsNullOrWhiteSpace(text)) text = context.CompletedSteps == context.TotalSteps
                 ? "ทำครบทุกขั้นของห้องนี้แล้ว"
                 : "ตอนนี้เรายังไม่มีคำใบ้ที่ยืนยันได้ ลองทบทวนบันทึกที่พบก่อนนะ";
-            // A tiered request hints the step chosen from context; a typed
-            // request keeps the first open step and its legacy id format.
+            // A tiered request (the button) hints the step chosen from context;
+            // a request without a tier keeps the first open step and its legacy id.
             PuzzleStep step = context.RequestedTier.HasValue ? context.HintTarget : context.CurrentStep;
             bool hint = step != null &&
                 !string.IsNullOrWhiteSpace(context.DeterministicHint);
@@ -536,6 +537,162 @@ namespace MysteryGame.Knowledge
             return needle.Length > 0 && ProtectedForm(text, numeric).Contains(needle);
         }
 
+        /// <summary>
+        /// Makes referencedFactIds match what the reply really quotes. Models
+        /// without a strict schema leave the list out, or name a fact they only
+        /// had in mind, and an otherwise good answer was then thrown away. An id
+        /// the NPC may not use stays in the list, so <see cref="Validate"/> still
+        /// rejects it, and the text itself is checked exactly as before.
+        /// </summary>
+        public static void ReconcileReferences(NpcKnowledgeContext context, GeneratedChatReply reply)
+        {
+            if (context == null || reply == null) return;
+            string text = reply.reply ?? string.Empty;
+            var ids = new List<string>();
+            foreach (Match token in FactToken.Matches(text))
+                if (!ids.Contains(token.Groups["id"].Value)) ids.Add(token.Groups["id"].Value);
+            foreach (string id in reply.referencedFactIds ?? Array.Empty<string>())
+            {
+                if (string.IsNullOrWhiteSpace(id) || ids.Contains(id)) continue;
+                string statement = Statement(context, id);
+                if (!context.CanReference(id) || (!string.IsNullOrWhiteSpace(statement) && text.Contains(statement))) ids.Add(id);
+            }
+            reply.referencedFactIds = ids.ToArray();
+        }
+
+        // Words that would change whether the fact beside them is true. Prose with
+        // one of these is dropped rather than shown next to the fact.
+        private static readonly Regex FactQualifier = new Regex(
+            @"ไม่|มิได้|อาจ|คง|บางที|น่าจะ|โกหก|หลอก|ผิด|จริง|ถ้า|หาก|สมมติ|เคย|ยกเว้น|เลิก|แต่ก่อน|" +
+            @"n['’]t\b|\b(?:not|never|no|maybe|perhaps|probably|if|unless|except|false|fake|wrong|lie|lies|lying|used\s+to)\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        // "I don't know" answers the player; it does not deny the fact.
+        private static readonly Regex PlainNotKnowing = new Regex(
+            @"(?:ฉัน|เรา|ข้า|สเตล|ผม)?(?:ก็)?(?:ไม่(?:ค่อย)?(?:รู้|แน่ใจ)|จำไม่(?:ค่อย)?ได้)(?:เหมือนกัน|หรอก|แล้ว|สิ|นะ|เลย|ค่ะ|คะ|ครับ)*(?=[\s.…,!]|$)",
+            RegexOptions.CultureInvariant);
+        private static readonly Regex DanglingPhrase = new Regex(
+            @"(?:ว่า|คือ|เพราะ|ก็|แต่|และ|ที่|แค่|เป็น|ของ|กับ|โดย|เรื่อง|แล้ว|:)[\s.…:,]*$", RegexOptions.CultureInvariant);
+        private static readonly Regex OnlyParticles = new Regex(
+            @"^(?:\W|นะ|น่ะ|ค่ะ|คะ|ครับ|สิ|ล่ะ|จ้ะ|เลย|เท่านั้น|เอง|แหละ|ด้วย|แล้ว)*$", RegexOptions.CultureInvariant);
+        private static readonly Regex SentenceEnd = new Regex(@"(?<=[!?。]|(?<!\.)\.)\s+", RegexOptions.CultureInvariant);
+        private const int LeastSocialLetters = 6;
+
+        /// <summary>
+        /// Puts an almost right reply into the shape the policy accepts, so one
+        /// slip in layout does not throw away an answer that fits the question.
+        /// Facts written in the middle of a sentence get their own line, and
+        /// sentences the policy would refuse are left out. Nothing is allowed
+        /// that was not allowed before: the result still has to pass
+        /// <see cref="TryGroundReply"/>, and otherwise the reply is untouched.
+        /// </summary>
+        public static bool TryRepair(NpcKnowledgeContext context, GeneratedChatReply reply, out string reason)
+        {
+            reason = "missing or malformed reply";
+            if (context == null || reply == null) return false;
+            ReconcileReferences(context, reply);
+            GeneratedChatReply ignored;
+            if (TryGroundReply(context, reply, out ignored, out reason)) return true;
+            if (string.IsNullOrWhiteSpace(reply.reply) || (context.HasData && context.PlayerAskedForHint)) return false;
+
+            string originalText = reply.reply;
+            string[] originalIds = reply.referencedFactIds;
+            string layout = IsolateFacts(context, originalText);
+            string unused;
+            foreach (string candidate in new[] { layout, KeepUsableSentences(context, layout) })
+            {
+                if (string.IsNullOrWhiteSpace(candidate)) continue;
+                reply.reply = candidate;
+                reply.referencedFactIds = originalIds;
+                ReconcileReferences(context, reply);
+                if (TryGroundReply(context, reply, out ignored, out unused)) return true;
+            }
+            reply.reply = originalText;
+            reply.referencedFactIds = originalIds;
+            return false;
+        }
+
+        private static string IsolateFacts(NpcKnowledgeContext context, string text)
+        {
+            // A statement copied word for word is the fact itself.
+            foreach (RoomFact fact in context.KnownFacts)
+                if (fact != null) text = StatementToToken(context, text, fact.factId);
+            foreach (PersonalFact fact in context.ShareablePersonalFacts)
+                if (fact != null) text = StatementToToken(context, text, fact.factId);
+
+            var lines = new List<string>();
+            foreach (string line in text.Split('\n'))
+            {
+                MatchCollection tokens = FactToken.Matches(line);
+                if (tokens.Count == 0) { if (!string.IsNullOrWhiteSpace(line)) lines.Add(line.Trim()); continue; }
+                int from = 0;
+                foreach (Match token in tokens)
+                {
+                    AddProse(lines, line.Substring(from, token.Index - from), true);
+                    if (!lines.Contains(token.Value)) lines.Add(token.Value);
+                    from = token.Index + token.Length;
+                }
+                AddProse(lines, line.Substring(from), false);
+            }
+            return string.Join("\n", lines);
+        }
+
+        private static string StatementToToken(NpcKnowledgeContext context, string text, string id)
+        {
+            string statement = context.CanReference(id) ? Statement(context, id) : null;
+            return string.IsNullOrWhiteSpace(statement) || statement.Length < 12
+                ? text : text.Replace(statement, "{fact:" + id + "}");
+        }
+
+        // What stood beside a fact on its line, as a line of its own.
+        private static void AddProse(List<string> lines, string prose, bool leadsIntoFact)
+        {
+            prose = prose.Trim(' ', '\t', '\r', '"', '“', '”', '\'', '-', '•', '*', ',', ':', '(', ')');
+            // "จำได้แค่ว่า" only made sense with the fact right behind it.
+            while (leadsIntoFact && prose.Length > 0 && DanglingPhrase.IsMatch(prose))
+            {
+                int space = prose.TrimEnd().LastIndexOf(' ');
+                prose = space < 0 ? string.Empty : prose.Substring(0, space).TrimEnd();
+            }
+            if (OnlyParticles.IsMatch(prose)) return;
+            if (ChangesAFact(prose))
+            {
+                // The answer itself often comes first: "...จำไม่ได้หรอก ที่นี่ไม่มี...".
+                int space = prose.IndexOf(' ');
+                if (space < 0) return;
+                prose = prose.Substring(0, space);
+                if (!PlainNotKnowing.IsMatch(prose) || ChangesAFact(prose)) return;
+            }
+            lines.Add(prose);
+        }
+
+        private static bool ChangesAFact(string prose)
+        {
+            return FactQualifier.IsMatch(PlainNotKnowing.Replace(prose, string.Empty));
+        }
+
+        private static string KeepUsableSentences(NpcKnowledgeContext context, string text)
+        {
+            var lines = new List<string>();
+            int letters = 0;
+            bool fact = false;
+            foreach (string line in text.Split('\n'))
+            {
+                if (FactToken.IsMatch(line)) { lines.Add(line); fact = true; continue; }
+                var kept = new List<string>();
+                foreach (string sentence in SentenceEnd.Split(line))
+                {
+                    string unused;
+                    if (string.IsNullOrWhiteSpace(sentence) ||
+                        !Validate(context, Array.Empty<string>(), new[] { sentence }, out unused)) continue;
+                    kept.Add(sentence.Trim());
+                    foreach (char c in sentence) if (char.IsLetter(c)) letters++;
+                }
+                if (kept.Count > 0) lines.Add(string.Join(" ", kept));
+            }
+            // A leftover "..." or "อืม" is not an answer: better to ask the model again.
+            return fact || letters >= LeastSocialLetters ? string.Join("\n", lines) : null;
+        }
+
         public static bool TryGroundReply(NpcKnowledgeContext context, GeneratedChatReply reply,
             out GeneratedChatReply grounded, out string reason)
         {
@@ -544,6 +701,7 @@ namespace MysteryGame.Knowledge
             grounded = null;
             reason = "missing or malformed reply";
             if (reply == null || !reply.IsValid() || reply.reply.Length > 1200 ||
+                reply.reply.Contains(HintToken) ||   // nothing to put there: no hint was asked for
                 !Validate(context, reply.referencedFactIds, new[] { reply.reply }, out reason)) return false;
             grounded = new GeneratedChatReply { reply = ExpandFacts(context, reply.reply),
                 referencedFactIds = reply.referencedFactIds, relationshipDelta = reply.relationshipDelta,

@@ -76,7 +76,7 @@ public class AiRequestLifecycleTests
     private readonly Dictionary<string, object> generatorFields = new Dictionary<string, object>();
     private readonly Dictionary<string, string> preferences = new Dictionary<string, string>();
     private readonly HashSet<string> missingPreferences = new HashSet<string>();
-    private static readonly string[] PreferenceNames = { "ai.provider", "ai.model", "ai.endpoint", "ai.model.movedToTerra" };
+    private static readonly string[] PreferenceNames = { "ai.provider", "ai.model", "ai.endpoint", "ai.model.movedToTerra", "ai.model.defaultSeen" };
 
     private static GeneratedChatReply Reply(string text)
     {

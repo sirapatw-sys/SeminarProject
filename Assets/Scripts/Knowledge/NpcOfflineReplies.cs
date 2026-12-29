@@ -9,8 +9,8 @@ namespace MysteryGame.Knowledge
     /// editing this file or DialogueManager.
     ///
     /// Order: the NPC's own rules (top to bottom, first match wins), then the
-    /// room's hint ladder if the player asked for help, then the NPC's neutral
-    /// lines, then a generic line.
+    /// room's hint ladder if the player used the hint button, then the NPC's line for
+    /// a question it cannot answer, then its neutral lines, then a generic line.
     /// </summary>
     public static class NpcOfflineReplies
     {
@@ -35,6 +35,12 @@ namespace MysteryGame.Knowledge
 
             FallbackReplyRule rule = FirstMatch(
                 npc != null ? npc.fallbackReplies : null, message, intent, state);
+            // "I'm listening, go on" after a question reads as not having heard it,
+            // so a rule that matches any message gives way to the question lines.
+            string toQuestion = npc != null && (PlayerIntentClassifier.IsQuestion(message) ||
+                (intent & PlayerIntent.AskingHint) != 0 || knowledge.AskedAboutPuzzle)
+                ? Pick(npc.questionReplies, rotation) : null;
+            if (rule != null && rule.MatchesAnyMessage && !string.IsNullOrWhiteSpace(toQuestion)) rule = null;
             if (rule != null)
             {
                 return new GeneratedChatReply
@@ -59,7 +65,8 @@ namespace MysteryGame.Knowledge
                 }
             }
 
-            string neutral = npc != null ? Pick(npc.neutralReplies, rotation) : null;
+            string neutral = !string.IsNullOrWhiteSpace(toQuestion) ? toQuestion
+                : npc != null ? Pick(npc.neutralReplies, rotation) : null;
             return new GeneratedChatReply
             {
                 reply = string.IsNullOrWhiteSpace(neutral) ? GenericNeutral : neutral,

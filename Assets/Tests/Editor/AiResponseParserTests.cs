@@ -72,6 +72,38 @@ namespace MysteryGame.Tests
             Assert.That(AiResponseParser.ParseDialogue(Compatible(content), false, 3), Is.Null);
         }
 
+        // ------------------------------------------------------------ plain text
+
+        [Test]
+        public void ALineWithoutJsonIsStillTheAnswer()
+        {
+            // DeepSeek often answers in character but skips the JSON; the game
+            // then showed an unrelated stock line (PR #9 playtest, 2026-12-12).
+            GeneratedChatReply reply = AiResponseParser.ParseReply(
+                Compatible("<think>the player asks {about} the song</think>\"ระ...รู้จักค่ะ แต่นึกเนื้อไม่ออก\""), false);
+            Assert.That(reply, Is.Not.Null);
+            Assert.That(reply.reply, Is.EqualTo("ระ...รู้จักค่ะ แต่นึกเนื้อไม่ออก"));
+            Assert.That(reply.relationshipDelta, Is.EqualTo(0));
+            Assert.That(reply.referencedFactIds, Is.Empty);
+            Assert.That(string.IsNullOrEmpty(reply.companionAction), Is.True, "text alone never moves anyone");
+        }
+
+        [TestCase("I cannot help with that.")]
+        [TestCase("reply: {\"reply\": \"สวัสดี")]
+        [TestCase("<b>ผิดพลาด</b>")]
+        [TestCase("```\nสวัสดี\n```")]
+        public void TextThatIsNotASpokenThaiLineIsRejected(string content)
+        {
+            Assert.That(AiResponseParser.ParseReply(Compatible(content), false), Is.Null);
+        }
+
+        [Test]
+        public void TheChatRequestSpellsOutTheReplyShape()
+        {
+            Assert.That(AiDialogueGenerator.CompatibleReplyFormat(null), Does.Contain("\"relationshipDelta\":0").And.Contain("\"referencedFactIds\":[]"));
+            Assert.That(AiDialogueGenerator.CompatibleReplyFormat(new[] { "follow", "none" }), Does.Contain("\"companionAction\":\"none\""));
+        }
+
         // ------------------------------------------------------------ successes
 
         [TestCase("text", "response")]

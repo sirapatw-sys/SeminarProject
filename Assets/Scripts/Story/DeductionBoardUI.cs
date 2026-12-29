@@ -154,7 +154,12 @@ namespace MysteryGame.Story
                 if (ModalGui.Button(new Rect(0f, i * 48f, colW - 20f, 42f), evidence[i].Title, on ? itemOnStyle : itemStyle))
                 {
                     if (on) picked.Remove(evidence[i].Id);
-                    else if (picked.Count < need) picked.Add(evidence[i].Id);
+                    else
+                    {
+                        // One piece per question: picking another swaps it.
+                        if (need == 1) picked.Clear();
+                        if (picked.Count < need) picked.Add(evidence[i].Id);
+                    }
                     status = string.Empty;
                 }
             }

@@ -162,12 +162,12 @@ public class CompanionClarificationPlayTests
         foreach (string message in new[] { "ช่วยอ่านข้อความในโน้ตนี้ให้เราฟังอีกครั้งได้ไหม", "ช่วยมาดูด้วยกันสักครู่ได้ไหม" })
         {
             var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
-            Assert.That(context.PlayerAskedForHint, Is.False, message);
+            Assert.That(context.AskedAboutPuzzle, Is.False, message);
             Assert.That(context.CompanionActions.Any(a => a.Id == "read:desk_note"), Is.True);
             Assert.That(context.CompanionActions.Any(a => a.Id == "read:drawer_code"), Is.False);
             Assert.That(EvidenceSharing.HasBeenShared(State, "Alice", "Room01", "desk_note"), Is.False);
         }
-        Assert.That(AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยอ่านโน้ตจากขวาไปซ้ายได้รหัสอะไร").PlayerAskedForHint, Is.True);
+        Assert.That(AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยอ่านโน้ตจากขวาไปซ้ายได้รหัสอะไร").AskedAboutPuzzle, Is.True);
         yield return null;
     }
     [UnityTest]
@@ -354,11 +354,11 @@ public class CompanionClarificationPlayTests
         Assert.That(before.CompanionActions.Any(a => a.Id == "read:desk_note"), Is.False);
         State.SetFlag("found_note");
         var reading = AiDialogueGenerator.BuildKnowledgeContext("Alice", "อ่านโน้ตหน่อย");
-        Assert.That(reading.PlayerAskedForHint, Is.False);
+        Assert.That(reading.AskedAboutPuzzle, Is.False);
         Assert.That(reading.CompanionActions.Any(a => a.Id == "read:desk_note"), Is.True);
         Assert.That(reading.CompanionActions.Any(a => a.Id == "read:drawer_code"), Is.False);
         Assert.That(reading.ToCompanionActionSection(), Does.Not.Contain("2 · 9 · 5 · 4").And.Not.Contain("4592"));
-        Assert.That(AiDialogueGenerator.BuildKnowledgeContext("Alice", "อ่านโน้ตจากขวาไปซ้ายได้รหัสอะไร").PlayerAskedForHint, Is.True);
+        Assert.That(AiDialogueGenerator.BuildKnowledgeContext("Alice", "อ่านโน้ตจากขวาไปซ้ายได้รหัสอะไร").AskedAboutPuzzle, Is.True);
         Assert.That(EvidenceSharing.HasBeenShared(State, "Alice", "Room01", "desk_note"), Is.False, "Prompt construction is pure.");
         yield return null;
     }

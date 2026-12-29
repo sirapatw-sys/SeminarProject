@@ -39,40 +39,41 @@ public partial class AiSettingsPanel : MonoBehaviour
         { "OpenAI", "KKU IntelSphere", "Google Gemini", "กำหนดเอง" };
 
     /// <summary>
-    /// What KKU IntelSphere listed on 2026-12-06 (its /models list is public).
-    /// "โหลดรายชื่อล่าสุด" in the model list replaces it with what the
-    /// service offers today.
+    /// KKU IntelSphere models the game offers, with how they did in the
+    /// PR #9 playtest (2026-12-12). "โหลดรายชื่อล่าสุด" replaces the list with
+    /// what the service offers today, minus the ones that do not work.
     /// </summary>
     private static readonly string[] KnownKkuModels =
     {
-        "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-4-argon", "gemini-4-carbon", "gemini-4-neon", "gemini-latest",
-        "qwen3.8-27b", "qwen-latest",
-        "gemma4-26b", "gemma4-12b", "gemma4-e4b", "gemma-latest",
-        "medgemma2-26b", "medgemma2-4b", "medgemma-latest",
         "deepseek-v4.1-flash-maas", "deepseek-latest",
         "glm-5.2-maas", "glm-latest",
-        "grok-4.7", "grok-latest",
-        "muse-spark-1.3", "muse-ember-1.0", "muse-wonder-1.0", "muse-latest",
+        "grok-latest", "grok-4.7",
+        "gemini-3.8-flash",
+    };
+
+    private static readonly Dictionary<string, string> KkuModelNotes = new Dictionary<string, string>
+    {
+        { "grok-latest", "ฉลาดที่สุด | ตอบช้า" },
+        { "grok-4.7", "ฉลาดมาก | ตอบช้า" },
+        { "glm-5.2-maas", "ฉลาดมาก | ตอบช้าเล็กน้อย" },
+        { "glm-latest", "ฉลาดมาก | ตอบช้าเล็กน้อย" },
+        { "deepseek-v4.1-flash-maas", "เกือบฉลาด | ตอบไวมาก" },
+        { "deepseek-latest", "เกือบฉลาด | ตอบไวที่สุด" },
+        { "gemini-3.8-flash", "เฉยๆ | ตอบช้ามาก" },
     };
 
     /// <summary>
-    /// What the playtest of PR #9 (2026-12-06) saw with the new IntelSphere
-    /// keys. Models not listed here were not tried.
+    /// Shown as a warning. KKU no longer lists Hydrogen (checked 2026-12-29),
+    /// so it only appears if the service brings it back.
     /// </summary>
     private static readonly Dictionary<string, string> KkuModelWarnings = new Dictionary<string, string>
     {
         { "gemini-4-hydrogen", "มักขึ้นว่าส่งคำขอถี่เกินไป" },
-        { "gemini-4-argon", "มักขึ้นว่าส่งคำขอถี่เกินไป" },
-        { "gemini-4-carbon", "ต้องมีบัญชีจ่ายเงินของ Google" },
-        { "gemini-4-neon", "ต้องมีบัญชีจ่ายเงินของ Google" },
-        { "qwen3.8-27b", "ยังเชื่อมต่อไม่ได้" },
-        { "qwen-latest", "เซิร์ฟเวอร์ไม่ตอบ" },
-        { "medgemma2-26b", "เซิร์ฟเวอร์ไม่ตอบ" },
     };
 
-    private static readonly HashSet<string> KkuModelsThatWorkWell = new HashSet<string>
+    private static readonly HashSet<string> RecommendedKkuModels = new HashSet<string>
     {
-        "gemini-3.8-flash",
+        "deepseek-v4.1-flash-maas", "glm-5.2-maas",
     };
 
     private static readonly string[] OpenAiModels =
@@ -566,8 +567,8 @@ public partial class AiSettingsPanel : MonoBehaviour
         GUILayout.EndScrollView();
     }
 
-    /// <summary>The note beside a model in the list: default, tested fine, or a warning.</summary>
-    private static string ModelTag(AiProviderType provider, string id, out bool warning)
+    /// <summary>The note beside a model in the list: default, recommended, how it did, or a warning.</summary>
+    public static string ModelTag(AiProviderType provider, string id, out bool warning)
     {
         warning = false;
         if (provider != AiProviderType.KkuIntelsphere)
@@ -582,12 +583,18 @@ public partial class AiSettingsPanel : MonoBehaviour
             return note;
         }
 
-        if (id == AiDialogueGenerator.DefaultKkuModel)
-        {
-            return "ค่าเริ่มต้น • แนะนำ";
-        }
+        List<string> parts = new List<string>();
+        if (id == AiDialogueGenerator.DefaultKkuModel) parts.Add("ค่าเริ่มต้น");
+        if (RecommendedKkuModels.Contains(id)) parts.Add("แนะนำ");
+        if (KkuModelNotes.TryGetValue(id, out note)) parts.Add(note);
+        return string.Join("  •  ", parts);
+    }
 
-        return KkuModelsThatWorkWell.Contains(id) ? "แนะนำ" : string.Empty;
+    /// <summary>A provider's model list without the KKU models that do not work in the game.</summary>
+    public static string[] OfferedModels(AiProviderType provider, string[] models)
+    {
+        if (models == null || provider != AiProviderType.KkuIntelsphere) return models;
+        return System.Array.FindAll(models, id => !AiDialogueGenerator.IsUnusableKkuModel(id));
     }
 
     private void Section(string text)
@@ -860,6 +867,9 @@ public partial class AiSettingsPanel : MonoBehaviour
         { SetStatus("การตั้งค่าเปลี่ยนแล้ว — กรุณาโหลดรายชื่อโมเดลใหม่", Tone.Warn); return; }
         if (models == null || models.Length == 0)
         { SetStatus("โหลดรายชื่อโมเดลไม่สำเร็จ: " + error, Tone.Bad); return; }
+        models = OfferedModels((AiProviderType)requestedProvider, models);
+        if (models.Length == 0)
+        { SetStatus("ผู้ให้บริการไม่มีโมเดลที่ใช้กับเกมนี้ได้ในตอนนี้", Tone.Bad); return; }
         fetchedModels = models;
         SetStatus("พบโมเดลที่ใช้ได้ " + models.Length + " รายการ", Tone.Good);
     }

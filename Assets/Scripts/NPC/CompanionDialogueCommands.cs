@@ -601,11 +601,11 @@ namespace MysteryGame.Companions
                 command = matches == 1 ? CompanionCommand.Help : modelCanRead ? CompanionCommand.None : CompanionCommand.Clarify;
                 if (command != CompanionCommand.Help) station = null;
             }
-            if (command == CompanionCommand.None && !modelCanRead && !knowledge.PlayerAskedForHint && IsUnclearActionRequest(normalized))
+            if (command == CompanionCommand.None && !modelCanRead && !knowledge.AskedAboutPuzzle && IsUnclearActionRequest(normalized))
                 command = CompanionCommand.Clarify;
             bool unsupportedSearch = command == CompanionCommand.Clarify && IsDirectAction(normalized, Search, actor.Scenario) &&
                 HasOtherActivityTarget(normalized, CompanionCommand.Search, null);
-            if (knowledge.PlayerAskedForHint && command != CompanionCommand.Wait && command != CompanionCommand.Search &&
+            if (knowledge.AskedAboutPuzzle && command != CompanionCommand.Wait && command != CompanionCommand.Search &&
                 !unsupportedSearch && !ContextHelp.IsMatch(normalized)) return false;
             if (command == CompanionCommand.None) return false;
             string text;
@@ -688,7 +688,7 @@ namespace MysteryGame.Companions
             string normalized = CourtesyCondition.Replace(WithoutAddress(Normalize(message), actor.Scenario), " ").Trim();
             normalized = CurrentRequest(normalized, actor.Scenario);
             if (!IsUnclearActionRequest(normalized) ||
-                AiDialogueGenerator.BuildKnowledgeContext(dialogue.ActiveNpcId, message).PlayerAskedForHint) return false;
+                AiDialogueGenerator.BuildKnowledgeContext(dialogue.ActiveNpcId, message).AskedAboutPuzzle) return false;
             string line;
             actor.ApplyDialogueCommand(dialogue, CompanionCommand.Clarify, null, out line);
             if (string.IsNullOrWhiteSpace(line)) return false;
@@ -768,7 +768,7 @@ namespace MysteryGame.Companions
                 reply = new GeneratedChatReply { reply = clarify, referencedFactIds = Array.Empty<string>() };
                 return true;
             }
-            if (AiDialogueGenerator.BuildKnowledgeContext(actor.Scenario.npcId, message).PlayerAskedForHint &&
+            if (AiDialogueGenerator.BuildKnowledgeContext(actor.Scenario.npcId, message).AskedAboutPuzzle &&
                 command != CompanionCommand.Wait && command != CompanionCommand.Search) return false;
 
             // The player named an activity's object ("ไปช่วยตรงโต๊ะหน่อยสิ"). The model

@@ -3481,7 +3481,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   enableAiGeneration: 1
   provider: 0
-  model: gemini-3.8-flash
+  model: deepseek-v4.1-flash-maas
   apiUrl: https://api.openai.com/v1/responses
   timeoutSeconds: 20
 --- !u!114 &2060467334

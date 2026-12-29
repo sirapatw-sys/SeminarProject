@@ -67,6 +67,21 @@ namespace MysteryGame.Tests
         }
 
         [Test]
+        public void OnePieceOfEvidenceIsEnoughForEveryQuestion()
+        {
+            // PR #9 playtest: two pieces per question kept players from the ending.
+            HoldEvidence();
+            Answer("q1", "me", "door_tally");
+            Answer("q2", "lily", "stopped_clock");
+            Answer("q3", "waiting", "ledger_wells");
+            Answer("q4", "tell_her", "flag:lullaby_finished");
+            Assert.That(DeductionEngine.Resolve(State, board).endingId, Is.EqualTo("true_morning"));
+
+            Answer("q1", "me", "ledger_wells");
+            Assert.That(DeductionEngine.IsCorrect(State, board, "q1"), Is.False, "the piece still has to fit");
+        }
+
+        [Test]
         public void AllCorrectWithAlicesBrotherIsTheTrueMorning()
         {
             HoldEvidence();

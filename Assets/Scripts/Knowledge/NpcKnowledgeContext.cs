@@ -68,8 +68,7 @@ namespace MysteryGame.Knowledge
         public int CompletedSteps;
         public int TotalSteps;
 
-        // Set only for an explicit tiered hint request (the hint button);
-        // a typed "any hints?" keeps the single-step legacy path.
+        // Set only for an explicit tiered hint request (the hint button).
         public HintRequest Request;
         public readonly List<PuzzleStep> OpenSteps = new List<PuzzleStep>();
         public PuzzleStep HintTarget;
@@ -81,8 +80,22 @@ namespace MysteryGame.Knowledge
         public HintLevel AllowedHintLevel = HintLevel.None;
         public string DeterministicHint = string.Empty;
         public string Tone = string.Empty;
+        /// <summary>A hint may be given: the player used the hint button. Typing never sets this.</summary>
         public bool PlayerAskedForHint;
+        /// <summary>
+        /// The message is about getting past the puzzle ("how do I open the door?", "any hints?").
+        /// Typed, it is answered as ordinary talk from what the NPC knows, with no hint; it also
+        /// starts no companion action and earns no relationship. Always true with PlayerAskedForHint.
+        /// </summary>
+        public bool AskedAboutPuzzle;
         public int Relationship = 50;
+
+        /// <summary>How to answer a typed puzzle question: truthfully, without steering the player.</summary>
+        public const string PuzzleTalkRule =
+            "ตอบคำถามตรงๆ จากข้อเท็จจริงที่ตัวละครรู้ (ใช้ {fact:factId} ถ้ามีข้อที่ตรงเรื่อง) ถ้าไม่มีให้บอกตามนิสัยว่าไม่รู้หรือยังคิดไม่ออก " +
+            "ถ้าถามกว้างๆ ว่าจะทำอะไรดี ให้พูดถึงเรื่องนั้นตรงๆ ว่าตัวเองก็ยังไม่รู้จะเริ่มยังไงหรือรู้สึกอย่างไร " +
+            "ห้ามไล่ให้ผู้เล่นไปหาเอง และห้ามพูดถึงของหรือเหตุการณ์ที่ไม่มีในข้อเท็จจริง " +
+            "**ห้ามใบ้ ห้ามบอกวิธี และห้ามชวนให้ลอง ดู สังเกต หา หรือสำรวจสิ่งใด** แม้ผู้เล่นจะขอคำใบ้ตรงๆ";
 
         public bool HasData
         {
@@ -245,7 +258,8 @@ namespace MysteryGame.Knowledge
             {
                 sb.AppendLine("--- ความลับที่ยังห้ามเล่า ---");
                 sb.AppendLine("ตัวละครนี้มีเรื่องที่ยังไม่พร้อมเล่าอีก " + LockedSecrets.Count +
-                              " เรื่อง ถ้าผู้เล่นถามจี้ ให้เลี่ยงหรือเปลี่ยนเรื่องตามนิสัย ห้ามแต่งความลับขึ้นมาเอง");
+                              " เรื่อง ถ้าผู้เล่นถามเรื่องส่วนตัว (เช่น ครอบครัวหรืออดีต) ที่ไม่มีในรายการที่เล่าได้ ให้บอกตามนิสัยว่ายังไม่อยากพูดถึง " +
+                              "ห้ามตอบว่าไม่มี ไม่รู้ หรือจำไม่ได้ และห้ามแต่งเรื่องขึ้นมาเอง");
                 sb.AppendLine();
             }
 
@@ -313,6 +327,16 @@ namespace MysteryGame.Knowledge
             sb.AppendLine();
 
             return sb.ToString();
+        }
+
+        /// <summary>What this NPC knows about the room, one line per fact it may cite.</summary>
+        public string ToKnownFactLines()
+        {
+            StringBuilder sb = new StringBuilder();
+            foreach (RoomFact fact in KnownFacts)
+                if (fact != null && CanReference(fact.factId)) sb.AppendLine("[" + fact.factId + "] " + fact.statement);
+            return sb.Length == 0 ? string.Empty
+                : "สิ่งที่ตัวละครนี้รู้เกี่ยวกับห้อง (พูดถึงเฉพาะเมื่อผู้เล่นถามถึง):\n" + sb;
         }
 
         public string ToHistorySection()
@@ -472,7 +496,11 @@ namespace MysteryGame.Knowledge
             sb.AppendLine();
 
             sb.AppendLine("--- สิทธิ์ในการให้คำใบ้ ---");
-            if (!PlayerAskedForHint)
+            if (!PlayerAskedForHint && AskedAboutPuzzle)
+            {
+                sb.AppendLine("ข้อความนี้ถามเรื่องปริศนา แต่ยังไม่มีสิทธิ์ให้คำใบ้: " + PuzzleTalkRule);
+            }
+            else if (!PlayerAskedForHint)
             {
                 sb.AppendLine("ผู้เล่นไม่ได้ขอคำใบ้ในข้อความนี้ **ห้ามใส่คำใบ้ ห้ามชวนไปสำรวจสิ่งใด** ให้คุยตามบุคลิกเท่านั้น");
             }
