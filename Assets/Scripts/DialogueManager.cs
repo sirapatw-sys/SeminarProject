@@ -479,6 +479,7 @@ public class DialogueManager : MonoBehaviour
             GameState.Instance.RecordConversation(data.speakerId);
             GameState.Instance.AddConversationTurn(
                 data.speakerId, data.speakerId, activeDialogueContext);
+            KnowledgeLibrary.GetNpc(data.speakerId)?.AdvanceTalkAngle(GameState.Instance);
         }
 
         ShowCurrentLine();
@@ -1756,6 +1757,7 @@ public class DialogueManager : MonoBehaviour
             state.AddConversationTurn(
                 activeNpcId, ConversationTurn.Player, playerMessage);
             state.AddConversationTurn(activeNpcId, activeNpcId, reply.reply);
+            knowledge.Npc?.AdvanceTalkAngle(state);
             state.AddHistory(
                 "Typed dialogue with " + activeNpcId +
                 " (relationship " + relationshipDelta + ")"

@@ -113,15 +113,15 @@ namespace MysteryGame.Tests
         public void TheWrongClockStopperLoopsTheNightWithAHandwrittenNote()
         {
             HoldEvidence();
+            AnswerAllCorrectly();
             for (int loop = 1; loop <= 2; loop++)
             {
-                AnswerAllCorrectly();
                 Answer("q2", "sena", "chest_tally", "meaning_of_tomorrow");
                 var ending = DeductionEngine.Resolve(State, board);
                 Assert.That(ending.endingId, Is.EqualTo("loop_again"));
                 Assert.That(ending.loopsBack, Is.True);
                 Assert.That(State.GetCounter(CounterIds.LoopCount), Is.EqualTo(loop));
-                Assert.That(DeductionEngine.IsComplete(State, board), Is.False, "the board starts over");
+                Assert.That(DeductionEngine.IsComplete(State, board), Is.False, "the wrong question is open again");
             }
             var notes = State.GetJournal().Where(e => e.Id.StartsWith("loop.room04_truth.")).ToList();
             Assert.That(notes.Count, Is.EqualTo(2));
@@ -132,6 +132,103 @@ namespace MysteryGame.Tests
             Assert.That(State.HasFlag(DeductionEngine.WrongLastNightFlag(board, "q2")), Is.True, "the board marks it");
             Assert.That(State.HasFlag(DeductionEngine.WrongLastNightFlag(board, "q1")), Is.False);
             Assert.That(State.HasFlag("night_ended"), Is.False);
+        }
+
+        [Test]
+        public void AfterALoopOnlyTheWrongQuestionIsAskedAgain()
+        {
+            HoldEvidence();
+            AnswerAllCorrectly();
+            Answer("q2", "sena", "chest_tally");
+            Assert.That(DeductionEngine.IsConfirmedRight(State, board, "q1"), Is.False, "nothing is revealed before the night ends");
+            DeductionEngine.Resolve(State, board);
+
+            foreach (string q in new[] { "q1", "q3", "q4" })
+            {
+                Assert.That(DeductionEngine.IsConfirmedRight(State, board, q), Is.True, q);
+                Assert.That(DeductionEngine.IsCorrect(State, board, q), Is.True, q);
+            }
+            Assert.That(DeductionEngine.IsConfirmedRight(State, board, "q2"), Is.False);
+            Assert.That(State.HasFlag(DeductionEngine.AnsweredFlag(board, "q2")), Is.False);
+            Assert.That(DeductionEngine.ChosenOption(State, board, board.FindQuestion("q2")), Is.Null);
+
+            // A right answer cannot be spoiled by answering it again.
+            Assert.That(DeductionEngine.Answer(State, board, "q1", "sena", new[] { "chest_tally" }),
+                Is.EqualTo(DeductionAnswerResult.AlreadyRight));
+            Assert.That(DeductionEngine.IsCorrect(State, board, "q1"), Is.True);
+
+            Answer("q2", "lily", "stopped_clock");
+            Assert.That(DeductionEngine.Resolve(State, board).endingId, Is.EqualTo("true_morning"));
+        }
+
+        [Test]
+        public void TheRightAnswerIsNotAlwaysOnTop()
+        {
+            foreach (var question in board.questions)
+            {
+                var top = new int[question.options.Count];
+                for (int seed = 1; seed <= 400; seed++)
+                {
+                    State.SetCounter(DeductionEngine.OptionOrderCounter(board), seed);
+                    var ordered = DeductionEngine.OrderedOptions(State, board, question);
+                    Assert.That(ordered, Is.EquivalentTo(question.options));
+                    top[question.options.IndexOf(ordered[0])]++;
+                }
+                foreach (int count in top)
+                    Assert.That(count, Is.InRange(60, 140), question.questionId + ": each option leads about a quarter of the time");
+            }
+        }
+
+        [Test]
+        public void TheOptionOrderIsRolledOnce()
+        {
+            DeductionEngine.EnsureOptionOrder(State, board);
+            int order = State.GetCounter(DeductionEngine.OptionOrderCounter(board));
+            Assert.That(order, Is.GreaterThan(0));
+            for (int i = 0; i < 5; i++) DeductionEngine.EnsureOptionOrder(State, board);
+            Assert.That(State.GetCounter(DeductionEngine.OptionOrderCounter(board)), Is.EqualTo(order));
+        }
+
+        [Test]
+        public void TheOptionOrderAndTheLockedAnswersSurviveSaveAndLoad()
+        {
+            HoldEvidence();
+            DeductionEngine.EnsureOptionOrder(State, board);
+            int order = State.GetCounter(DeductionEngine.OptionOrderCounter(board));
+            AnswerAllCorrectly();
+            Answer("q2", "sena", "chest_tally");
+            DeductionEngine.Resolve(State, board);
+            string json = JsonUtility.ToJson(State.CreateSnapshot());
+            State.ResetState();
+            State.RestoreSnapshot(JsonUtility.FromJson<StateSnapshot>(json));
+            DeductionEngine.EnsureOptionOrder(State, board);
+            Assert.That(State.GetCounter(DeductionEngine.OptionOrderCounter(board)), Is.EqualTo(order));
+            Assert.That(DeductionEngine.IsConfirmedRight(State, board, "q1"), Is.True);
+            Assert.That(DeductionEngine.IsConfirmedRight(State, board, "q2"), Is.False);
+        }
+
+        [Test]
+        public void TheRightAnswerDoesNotStandOutByItsLength()
+        {
+            foreach (var question in board.questions)
+            {
+                Assert.That(question.options.Count, Is.EqualTo(4), question.questionId);
+                Assert.That(question.options.Count(o => o.correct), Is.EqualTo(1), question.questionId);
+                int right = Width(question.options.First(o => o.correct).text);
+                var wrong = question.options.Where(o => !o.correct).ToList();
+                Assert.That(right, Is.LessThanOrEqualTo(wrong.Max(o => Width(o.text))), question.questionId + ": the longest");
+                foreach (var option in wrong)
+                {
+                    Assert.That(Width(option.text), Is.InRange(right * 0.7f, right * 1.45f), question.questionId + "/" + option.optionId);
+                    Assert.That(option.wrongFeedback, Is.Not.Empty, question.questionId + "/" + option.optionId);
+                }
+            }
+        }
+
+        // Thai vowels and tone marks above or below a letter take no width.
+        private static int Width(string text)
+        {
+            return text.Count(c => char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark);
         }
 
         [Test]

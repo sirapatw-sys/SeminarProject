@@ -253,9 +253,10 @@ namespace MysteryGame.Tests
             Assert.That(State.GetCounter(CounterIds.LoopCount), Is.EqualTo(1));
             Assert.That(State.GetJournal().Any(e => e.Text.Contains("ข้อ 2") && e.Text.Contains("ไม่ใช่นางฟ้า")), Is.True,
                 "the note says which question was wrong");
-            Assert.That(DeductionEngine.IsComplete(State, board), Is.False, "the board is cleared for another try");
+            Assert.That(DeductionEngine.IsComplete(State, board), Is.False, "the wrong answer is cleared for another try");
 
-            Answer(board, "q1", "me", "tally", "handwriting");
+            // q1 was right, so only q2 is asked again.
+            Assert.That(DeductionEngine.IsConfirmedRight(State, board, "q1"), Is.True);
             Answer(board, "q2", "sena", "tally", "flag:lullaby_finished");
             DeductionEngine.Resolve(State, board);
             Assert.That(State.GetCounter(CounterIds.LoopCount), Is.EqualTo(2));

@@ -29,23 +29,23 @@ MonoBehaviour:
       - secret:Sena.sena_tally
       wrongFeedback: ""
     - optionId: arthur
-      text: "อาร์เธอร์ เวลส์ เจ้าของห้อง"
+      text: "อาร์เธอร์ เจ้าของห้อง"
       correct: 0
       acceptedEvidence:
       - family_photo
       - ledger_wells
-      wrongFeedback: "ไม่ใช่อาร์เธอร์... ลายมือนั่นของผมเอง ดูรอยขีดกับสมุดบนโต๊ะอีกที"
+      wrongFeedback: "ไม่ใช่อาร์เธอร์... ลองเทียบลายมือหลังภาพกับสมุดบนโต๊ะอีกที"
     - optionId: alice
-      text: "อลิซ"
+      text: "อลิซ ตอนที่ผมยังไม่ตื่น"
       correct: 0
       acceptedEvidence: []
-      wrongFeedback: "ไม่ใช่อลิซ... ลายมือนั่นของผมเอง ดูรอยขีดกับสมุดบนโต๊ะอีกที"
+      wrongFeedback: "ไม่ใช่อลิซ... ลองเทียบลายมือหลังภาพกับสมุดบนโต๊ะอีกที"
     - optionId: sena
-      text: "เซนะ"
+      text: "เซนะ ผู้เฝ้าประตูดวงดาว"
       correct: 0
       acceptedEvidence:
       - chest_tally
-      wrongFeedback: "ไม่ใช่นางฟ้า... นางแค่นับเรา ลายมือนั่นของผมเอง"
+      wrongFeedback: "ไม่ใช่นางฟ้า... นางเฝ้าอยู่แต่ในหอสมุด ลองเทียบลายมือกับสมุดบนโต๊ะอีกที"
     requiredEvidenceCount: 1
   - questionId: q2
     prompt: "ใครหยุดนาฬิกาทุกเรือนไว้ที่ตีสาม?"
@@ -60,23 +60,30 @@ MonoBehaviour:
       - mirror_message
       wrongFeedback: ""
     - optionId: sena
-      text: "เซนะ"
+      text: "เซนะ ผู้เฝ้าประตูดวงดาว"
       correct: 0
       acceptedEvidence:
       - chest_tally
       - meaning_of_tomorrow
-      wrongFeedback: "ไม่ใช่เซนะ... นางเฝ้าประตู ไม่ได้เฝ้าเวลา นาฬิกาหยุดทุกห้องที่เด็กคนนั้นเคยอยู่"
+      wrongFeedback: "ไม่ใช่เซนะ... นางเฝ้าประตู ไม่ได้เฝ้าเวลา ลองนึกถึงห้องที่นาฬิกาหยุดอีกที"
+    - optionId: arthur
+      text: "อาร์เธอร์ เจ้าของนาฬิกาพก"
+      correct: 0
+      acceptedEvidence:
+      - floor_papers_1951
+      - pocket_watch_found
+      wrongFeedback: "ไม่ใช่อาร์เธอร์... นาฬิกาที่เขาพกเป็นเรือนเดียวที่ไม่เคยหยุด"
     - optionId: rina
-      text: "รินะ"
+      text: "รินะ ที่อยู่ในห้องรับแขก"
       correct: 0
       acceptedEvidence: []
-      wrongFeedback: "ไม่ใช่รินะ... ใครกันที่เขียนบนกระจกว่าเพลงของหนูหายไป"
+      wrongFeedback: "ไม่ใช่รินะ... เธอก็ติดอยู่ที่นี่เหมือนเรา ใครกันที่ทิ้งข้อความไว้บนกระจก"
     requiredEvidenceCount: 1
   - questionId: q3
     prompt: "ทำไมคืนนี้ถึงไม่จบ?"
     options:
     - optionId: waiting
-      text: "ลิลี่ยังรอพ่อที่สัญญาว่าจะกลับก่อนตีสาม"
+      text: "ลิลี่ยังรอพ่อที่สัญญาว่าจะกลับมา"
       correct: 1
       acceptedEvidence:
       - family_photo
@@ -88,23 +95,30 @@ MonoBehaviour:
       - pocket_watch_found
       wrongFeedback: ""
     - optionId: revenge
-      text: "ผีต้องการแก้แค้น"
+      text: "ลิลี่โกรธพ่อที่ทิ้งเธอไว้คนเดียว"
       correct: 0
       acceptedEvidence:
       - mirror_message
-      wrongFeedback: "ไม่ใช่การแก้แค้น... หลังรูปถ่ายบนตู้เขียนว่า 'พ่อจะกลับก่อนตีสาม'"
+      wrongFeedback: "เธอไม่ได้โกรธ... ลองนึกถึงข้อความหลังรูปถ่ายบนตู้อีกที"
     - optionId: trapped
-      text: "เซนะขังเราไว้"
+      text: "เซนะขังพวกเราไว้ให้อยู่เฝ้าประตู"
       correct: 0
       acceptedEvidence:
       - chest_tally
-      wrongFeedback: "เซนะไม่ได้ขังเรา... ใครกันที่ยังรอใครอยู่ในบ้านหลังนี้"
+      wrongFeedback: "เซนะแค่นับ ไม่ได้ขังเรา... ลองนึกถึงคนที่อยู่ในบ้านหลังนี้มาก่อน"
+    - optionId: unfinished
+      text: "อาร์เธอร์ยังซ่อมนาฬิกาในบ้านไม่เสร็จ"
+      correct: 0
+      acceptedEvidence:
+      - floor_papers_1951
+      - ledger_wells
+      wrongFeedback: "ไม่ใช่เรื่องงานซ่อม... สิ่งที่อาร์เธอร์ทำค้างไว้ไม่ใช่นาฬิกา ลองดูหลังรูปถ่ายบนตู้อีกที"
     requiredEvidenceCount: 1
   - questionId: q4
     prompt: "ต้องทำอะไรให้เช้ามาถึง?"
     options:
     - optionId: tell_her
-      text: "บอกลิลี่ว่าการรอจบได้แล้ว และพรุ่งนี้มีคนกลับมา"
+      text: "บอกลิลี่ว่าไม่ต้องรอแล้ว พรุ่งนี้จะมาถึง"
       correct: 1
       acceptedEvidence:
       - flag:alice_brother_unlocked
@@ -112,14 +126,21 @@ MonoBehaviour:
       - flag:pocket_watch_running
       - meaning_of_tomorrow
       wrongFeedback: ""
-    - optionId: break
-      text: "ทำลายนาฬิกาทุกเรือน"
+    - optionId: restart_clocks
+      text: "ไขลานนาฬิกาทุกเรือนให้เดินพร้อมกันอีกครั้ง"
       correct: 0
       acceptedEvidence:
       - wall_clock_three
-      wrongFeedback: "ทำลายนาฬิกาไม่ช่วยอะไร... นาฬิกาพกที่ยังเดินคือคำตอบ"
+      - stopped_clock
+      wrongFeedback: "นาฬิกาพกเดินอยู่แล้ว แต่เช้าก็ยังไม่มา... เรื่องนี้ไม่ได้อยู่ที่ตัวนาฬิกา"
+    - optionId: find_father
+      text: "ตามหาอาร์เธอร์แล้วพาเขากลับมาหาลิลี่"
+      correct: 0
+      acceptedEvidence:
+      - family_photo
+      wrongFeedback: "ใบเสร็จของเขาลงวันที่ไว้ตั้งแต่ปี 1951... เขากลับมาไม่ได้แล้ว แต่มีคนที่ยังไม่รู้เรื่องนี้"
     - optionId: run
-      text: "หนีออกทางประตูให้ทันก่อนตีสาม"
+      text: "พาทุกคนออกจากบ้านให้ทันก่อนตีสาม"
       correct: 0
       acceptedEvidence: []
       wrongFeedback: "หนีไม่พ้นหรอก... เราลองหนีมาเจ็ดคืนแล้ว"

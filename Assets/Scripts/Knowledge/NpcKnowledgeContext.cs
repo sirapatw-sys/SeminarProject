@@ -80,6 +80,9 @@ namespace MysteryGame.Knowledge
         public HintLevel AllowedHintLevel = HintLevel.None;
         public string DeterministicHint = string.Empty;
         public string Tone = string.Empty;
+
+        /// <summary>The one attitude angle offered for this reply (see NpcProfileData.talkAngles).</summary>
+        public string TalkAngle = string.Empty;
         /// <summary>A hint may be given: the player used the hint button. Typing never sets this.</summary>
         public bool PlayerAskedForHint;
         /// <summary>
@@ -301,6 +304,14 @@ namespace MysteryGame.Knowledge
             {
                 sb.AppendLine("--- อารมณ์ตามระดับความสัมพันธ์กับผู้เล่น (" + Relationship + "/100) ---");
                 sb.AppendLine(Tone);
+                sb.AppendLine();
+            }
+
+            if (!string.IsNullOrWhiteSpace(TalkAngle))
+            {
+                sb.AppendLine("--- แง่มุมสำหรับคำตอบนี้ ---");
+                sb.AppendLine(TalkAngle);
+                sb.AppendLine("ตอบเรื่องที่ผู้เล่นพูดก่อน ถ้าจะแสดงทัศนคติให้ใช้แง่มุมนี้แง่เดียว ผูกกับเรื่องที่กำลังคุยและแต่งถ้อยคำเอง ห้ามลอกข้อความนี้ และห้ามวนกลับไปใช้แง่มุมที่ตัวละครพูดไปแล้วในบทสนทนาล่าสุด");
                 sb.AppendLine();
             }
 
