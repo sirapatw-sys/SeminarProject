@@ -10,6 +10,12 @@ using UnityEngine;
 /// </summary>
 public static class AiResponseParser
 {
+    /// <summary>Longest plain-text answer taken as a spoken line.</summary>
+    const int MaxPlainReply = 600;
+    static readonly Regex Thinking = new Regex(@"<think(?:ing)?>.*?</think(?:ing)?>",
+        RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex CanonToken = new Regex(@"\{(?:fact:[^{}]+|hint)\}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex ThaiLetter = new Regex(@"[\u0E01-\u0E2E]", RegexOptions.CultureInvariant);
     static readonly Regex WorldIntentProperty = new Regex(@"(?<!\\)""worldIntent""\s*:", RegexOptions.CultureInvariant);
     /// <summary>A typed-chat reply from either API shape, or null.</summary>
     public static GeneratedChatReply ParseReply(string body, bool responsesApi)
@@ -179,7 +185,28 @@ public static class AiResponseParser
     private static GeneratedChatReply ParseCompatibleReply(string body)
     {
         string content = CompatibleContent(body);
-        return content == null ? null : ParseReplyText(content);
+        return content == null ? null : ParseReplyText(content) ?? PlainReply(content);
+    }
+
+    /// <summary>
+    /// Some chat models (DeepSeek often) answer in character but forget the
+    /// JSON. The line itself is still the answer to what the player said, so
+    /// it is used with no closeness change and no action; throwing it away
+    /// showed an unrelated stock line instead. Broken or cut-off JSON is not a
+    /// line and stays rejected, and the knowledge policy checks this text like
+    /// any other reply.
+    /// </summary>
+    public static GeneratedChatReply PlainReply(string content)
+    {
+        string text = (content ?? string.Empty).Trim().Trim('"', '“', '”').Trim();
+        if (text.Length == 0 || text.Length > MaxPlainReply || !ThaiLetter.IsMatch(text)) return null;
+        string prose = CanonToken.Replace(text, string.Empty);
+        if (prose.IndexOfAny(new[] { '{', '}', '<', '`' }) >= 0) return null;
+        return new GeneratedChatReply
+        {
+            reply = text, relationshipDelta = 0, referencedFactIds = Array.Empty<string>(),
+            emotion = string.Empty, gesture = string.Empty,
+        };
     }
 
     private static GeneratedDialogueContent ParseDialogueResponse(
@@ -249,7 +276,8 @@ public static class AiResponseParser
             return null;
         }
 
-        return response.choices[0].message.content;
+        string content = response.choices[0].message.content;
+        return content == null ? null : Thinking.Replace(content, string.Empty);
     }
 
     [Serializable]

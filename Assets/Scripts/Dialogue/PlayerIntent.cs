@@ -48,7 +48,9 @@ public static class PlayerIntentClassifier
         "แก้ยังไง", "รหัสอะไร", "ดูตรงไหน", "กุญแจอยู่ไหน",
         "help me", "need help", "can you help",
     };
-    private static readonly Regex GenericHelpRequest = R(string.Join("|", Array.ConvertAll(GenericHelpWords, Regex.Escape)));
+    // "เธอช่วยผมได้มากเลย" and "ขอบใจที่ช่วยผม" thank the NPC; they ask for nothing.
+    private static readonly Regex GenericHelpRequest = R(
+        "(?<!ที่)(?:" + string.Join("|", Array.ConvertAll(GenericHelpWords, Regex.Escape)) + @")(?!\s*ได้\s*(?:เยอะ|มาก))");
 
     // Saying you are stuck is asking for help, however it is worded:
     // "ไม่รู้จะทำยังไงต่อดี", "ตันแล้ว", "ไปต่อไม่ถูก", "what now?".
@@ -59,6 +61,7 @@ public static class PlayerIntentClassifier
         @"(?:ทำ|ไป|เล่น|เริ่ม)\s*(?:ยังไง|ไง|อย่างไร|อะไร|ไหน|ตรงไหน|ทางไหน)\s*ต่อ|" +
         @"ต่อ\s*(?:จากนี้|ไป)?\s*(?:ต้อง|ควร|จะ)?\s*(?:ทำ|ไป)\s*(?:อะไร|ยังไง|อย่างไร|ไหน)|" +
         @"(?:ทาง)?ตัน(?:เลย|อยู่|จริง|\s*$)|(?:คิด|นึก)ไม่ออก(?!ว่าจะ(?:คุย|พูด|ตอบ))|ไปต่อไม่(?:ได้|ถูก|เป็น)|" +
+        @"(?:ทำ|เริ่ม|ไป)\s*(?:จาก)?\s*(?:ยังไง|ไง|อย่างไร|อะไร|ไร|ไหน|ตรงไหน|ทางไหน)\s*ก่อนดี|" +
         @"ไม่มี(?:ไอเดีย|ทางไป)|งงไปหมด|ติดอยู่ตรงนี้|ขั้น(?:ต่อไป|ถัดไป)|" +
         @"\b(?:stuck|no\s+idea\s+what|what\s+now|what\s+next|i'?m\s+lost|(?:don'?t|do\s+not)\s+know\s+what\s+to\s+do|not\s+sure\s+what\s+to\s+do)\b");
 
@@ -94,6 +97,28 @@ public static class PlayerIntentClassifier
     private const string QuestionGap = @"(?:(?!" + SocialTopics + @").)";
     private const string ThaiMethod = @"(?:ยังไง|อย่างไร|ได้ไง|ด้วยอะไร|กับอะไร|ที่ไหน|ตรงไหน|วิธี)";
     private const string EnglishAction = @"\b(?:open(?:s|ed|ing)?|unlock(?:s|ed|ing)?|use|using|solve|solving|inspect|search|find|read|turn|take|pick|escape|leave|pass|go)\b";
+    // "What do we do?" with nothing else in the sentence. Without "ดี", "ต้อง",
+    // "ควร" or a we/I subject it may be about the NPC ("ทำอะไรอยู่"), so it is not one.
+    private const string PlayerSubject = @"(?:พวกเรา|เรา|ผม|ฉัน|หนู|ข้า|กู)";
+    private const string AskingOpinion = @"^\s*(?:(?:เธอ|คุณ|นาย)\s*(?:คิด)?ว่า\s*|คิดว่า\s*|ช่วยคิด\s*(?:หน่อย|ที)?\s*(?:สิ|นะ)?\s*)?";
+    private const string WhatOrHow = @"(?:ยังไง|ไง|อย่างไร|อะไร|ไร)";
+    private const string EndParticles = @"\s*(?:กัน|ครับ|คับ|ค่ะ|คะ|นะ|ล่ะ|ละ|อ่ะ|อะ|เนี่ย|เหรอ|หรอ|วะ|\s)*[?.!]*\s*$";
+    private static readonly Regex WhatNowQuestion = R(
+        AskingOpinion + PlayerSubject + @"?\s*(?:(?:จะ|ควร|ต้อง)\s*)*(?:ทำ|เอา)\s*" + WhatOrHow + @"\s*(?:กัน)?\s*ดี" + EndParticles + "|" +
+        AskingOpinion + PlayerSubject + @"?\s*(?:จะ)?\s*(?:ควร|ต้อง)(?:จะ)?\s*(?:ทำ|เอา)\s*" + WhatOrHow + @"(?:\s*(?:ได้)?บ้าง|\s*กันแน่)?" + EndParticles + "|" +
+        AskingOpinion + PlayerSubject + @"\s*(?:จะ)?\s*(?:ทำ|เอา)\s*" + WhatOrHow + @"\s*(?:ได้)?(?:บ้าง)?" + EndParticles + "|" +
+        AskingOpinion + PlayerSubject + @"?\s*(?:(?:จะ|ควร|ต้อง)\s*)*(?:เริ่ม|ไป)\s*(?:จาก)?\s*(?:ที่)?(?:ไหน|ตรงไหน|อะไร|ยังไง)\s*(?:กัน)?\s*ดี" + EndParticles + "|" +
+        @"^\s*what\s+(?:do|should|can)\s+(?:i|we)\s+do(?:\s+(?:first|now|here))?[?.!]*\s*$");
+
+    // Asking the way out needs no object: "จะออกไปยังไง", "how do we get out".
+    // "ดูออกได้ไง" (how could you tell) is another word altogether.
+    private const string LeaveAction = @"(?<!ดู|มอง|อ่าน|คิด|นึก|แยก|จำ|เดา|พูด|ร้อง|บอก)(?:ออก|หนี)(?:\s*(?:ไป|จาก|ได้)|(?=\s*(?:ยังไง|อย่างไร|ทางไหน|ตรงไหน)))";
+    private static readonly Regex WayOutQuestion = R(
+        LeaveAction + QuestionGap + @"{0,24}(?:ยังไง|อย่างไร|ได้ไง|ทางไหน|ตรงไหน)|" +
+        @"มี\s*(?:ทางออก|ทางหนี|วิธีออก)" + QuestionGap + @"{0,12}(?:ไหม|มั้ย|หรือเปล่า|รึเปล่า)|" +
+        @"(?:วิธี|ทำยังไง|ทำไง|ทำอย่างไร)" + QuestionGap + "{0,12}" + LeaveAction + "|" +
+        @"\bhow\b" + QuestionGap + @"{0,24}\b(?:get\s+(?:out|away)|escape|leave)\b");
+
     private static readonly Regex BareHelpQuestion = R(
         @"^\s*(?:ทำยังไง|ทำไง|ทำอย่างไร|ต้องทำอะไร|หาอะไร|what\s+to\s+do(?:\s+next)?|" +
         @"what\s+(?:do|should)\s+(?:i|we)\s+do(?:\s+next)?|where\s+should\s+(?:i|we)\s+go|how\s+to\s+proceed)" +
@@ -140,6 +165,16 @@ public static class PlayerIntentClassifier
         if (ContainsAny(text, FeelingWords)) intent |= PlayerIntent.Feelings;
         if (ContainsAny(text, ComfortWords)) intent |= PlayerIntent.Comfort;
         return intent;
+    }
+
+    private static readonly Regex Question = R(
+        @"ไหม|มั้ย|มั๊ย|ไม๊|(?:หรือ|รึ)(?:เปล่า|ยัง|ไม่)|เหรอ|หรอ(?!ก)|อะไร|ใคร|ทำไม|ยังไง|อย่างไร|กี่|" +
+        @"เท่าไ(?:ห)?ร่|เมื่อไ(?:ห)?ร่|ไหน|[?？]|\b(?:who|what|when|where|why|how|which|(?:do|did|are|were|can|could|will|would|have)\s+you)\b");
+
+    /// <summary>The message asks the NPC something, so a stock line must not ignore that.</summary>
+    public static bool IsQuestion(string message)
+    {
+        return !string.IsNullOrWhiteSpace(message) && Question.IsMatch(NormalizeHintText(message));
     }
 
     public static bool IsHostile(string message)
@@ -233,6 +268,35 @@ public static class PlayerIntentClassifier
         return question;
     }
 
+    private static bool IsBareHelp(string clause)
+    {
+        return BareHelpQuestion.IsMatch(clause) || WhatNowQuestion.IsMatch(clause);
+    }
+
+    /// <summary>
+    /// The message without the NPC's name called at its start or end, so
+    /// "อลิซ ทำยังไงดี" reads the same as "ทำยังไงดี". A name inside the
+    /// sentence stays: there it is what the sentence is about.
+    /// </summary>
+    public static string WithoutAddress(string message, IEnumerable<string> names)
+    {
+        if (string.IsNullOrWhiteSpace(message) || names == null) return message;
+        var terms = new List<string>();
+        foreach (string name in names)
+        {
+            string term = NormalizeHintText(name).Trim();
+            if (term.Length > 1 && !terms.Contains(term)) terms.Add(term);
+        }
+        if (terms.Count == 0) return message;
+        terms.Sort((a, b) => b.Length.CompareTo(a.Length));
+        string any = "(?:" + string.Join("|", terms.ConvertAll(Regex.Escape)) + @")(?![a-z\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])";
+        string text = Regex.Replace(NormalizeHintText(message),
+            @"^\s*(?:(?:เฮ้|นี่|เออ|เอ่อ|โอเค|คุณ|พี่|น้อง|hey|hi|ok|okay)[\s,]*)?" + any + @"[\s,.!?:]*(?:(?:จ๋า|จ๊ะ|ครับ|คะ|ค่ะ)[\s,]+)?", "",
+            RegexOptions.CultureInvariant);
+        text = Regex.Replace(text, @"[\s,]+" + any + @"[\s,.!]*(\??)\s*$", "$1", RegexOptions.CultureInvariant);
+        return string.IsNullOrWhiteSpace(text) ? message : text;
+    }
+
     private static bool ReadHintRequest(string message, IEnumerable<string> roomSubjects, IEnumerable<string> companionSubjects)
     {
         if (string.IsNullOrWhiteSpace(message)) return false;
@@ -273,14 +337,14 @@ public static class PlayerIntentClassifier
             { declined = false; asking = true; continue; }
             if (declined || RequestDecline.IsMatch(clause)) continue;
             if (activityTopic && !mainTarget &&
-                (GenericHelpRequest.IsMatch(clause) || BareHelpQuestion.IsMatch(clause))) continue;
+                (GenericHelpRequest.IsMatch(clause) || IsBareHelp(clause))) continue;
             if (question.IsMatch(clause) ||
-                (ExplorationQuestion.IsMatch(clause) && !SocialTopic.IsMatch(clause)))
+                ((ExplorationQuestion.IsMatch(clause) || WayOutQuestion.IsMatch(clause)) && !SocialTopic.IsMatch(clause)))
             { asking = true; continue; }
             // Bare/general help may refer to another clause's loneliness or
             // anxiety. Specific puzzle requests above are not suppressed.
             if (!social &&
-                (GenericHelpRequest.IsMatch(clause) || BareHelpQuestion.IsMatch(clause) || StuckRequest.IsMatch(clause)))
+                (GenericHelpRequest.IsMatch(clause) || IsBareHelp(clause) || StuckRequest.IsMatch(clause)))
             {
                 if (mainTarget || StuckRequest.IsMatch(clause)) asking = true;
                 else genericHelp = true;

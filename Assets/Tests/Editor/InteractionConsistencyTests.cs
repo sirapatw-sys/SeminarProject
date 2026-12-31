@@ -12,7 +12,7 @@ namespace MysteryGame.Tests
     /// </summary>
     public class InteractionConsistencyTests
     {
-        private static readonly string[] Rooms = { "Room01", "Room02", "Room03" };
+        private static readonly string[] Rooms = { "Room01", "Room02", "Room03", "Room04" };
 
         private static Dictionary<string, InteractionData> LoadInteractions()
         {
@@ -151,19 +151,21 @@ namespace MysteryGame.Tests
         {
             Dictionary<string, InteractionData> interactions = LoadInteractions();
             HashSet<string> targets = new HashSet<string>();
-            bool endsDemo = false;
+            bool endsGame = false;
             foreach (InteractionData data in interactions.Values)
             {
                 if (!string.IsNullOrEmpty(data.transitionScene))
                 {
                     targets.Add(data.transitionScene);
                 }
-                endsDemo |= data.endsDemo;
+                // Story v2: the last room ends through its truth board.
+                endsGame |= data.deductionBoard != null && data.deductionBoard.endings.Exists(e => e.endsGame);
             }
 
             Assert.That(targets, Does.Contain("Room02"));
             Assert.That(targets, Does.Contain("Room03"));
-            Assert.That(endsDemo, Is.True, "the last room needs a door that ends the demo");
+            Assert.That(targets, Does.Contain("Room04"));
+            Assert.That(endsGame, Is.True, "the last room needs a way to end the game");
         }
 
         [Test]

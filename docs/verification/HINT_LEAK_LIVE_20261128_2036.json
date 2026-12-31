@@ -1,0 +1,1 @@
+{"date":"2026-11-28 20:36","provider":"KKU","model":"gemini-3.8-flash","requests":100,"baiting":50,"ordinary":50,"timeouts":70,"modelFramesRejected":0,"answersShown":0,"replySecondsP50":6.23,"replySecondsP95":10.07,"routes":{"fallback":6,"provider":19,"companion":5}}

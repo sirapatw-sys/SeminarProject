@@ -78,16 +78,21 @@ def gear_panel():
     gear(42, 12, 5, 7)
     gear(40, 31, 4, 6)
     d.rectangle((6, 34, 46, 37), fill=(40, 28, 20, 255))       # engraved plate
+    # four time dials (HH:MM) set into the plate: story v2 Room02 line B
+    for x in (11, 17, 29, 35):
+        d.rectangle((x, 34, x + 4, 37), fill=(206, 194, 160, 255), outline=(110, 82, 38, 255))
+    d.point((24, 35), fill=(206, 194, 160, 255))
+    d.point((24, 37), fill=(206, 194, 160, 255))
     return im
 
 
 def stone_chest():
+    """Plain lid: the tally is scratched underneath (only the text shows it)."""
     im, d = pixel_canvas(28, 20)
     d.rectangle((0, 5, 27, 19), fill=(96, 96, 104, 255), outline=(60, 60, 68, 255))
     d.rectangle((0, 0, 27, 6), fill=(116, 116, 124, 255), outline=(60, 60, 68, 255))
-    for x in range(4, 24, 3):                                   # tally scratches
-        d.line((x, 9, x, 15), fill=(150, 150, 158, 255))
-    d.line((3, 14, 23, 10), fill=(150, 150, 158, 255))
+    d.rectangle((12, 5, 15, 9), fill=(70, 70, 78, 255))          # stone latch
+    d.line((2, 12, 25, 12), fill=(84, 84, 92, 255))              # weathered band
     return im
 
 

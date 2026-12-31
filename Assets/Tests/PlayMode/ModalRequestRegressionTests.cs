@@ -79,6 +79,58 @@ public class ModalRequestRegressionTests
     public IEnumerator QuotaRetryKeepsOriginalEndpointModelAndBackupAccount()
     { yield return VerifyProviderChange(false, true); }
 
+    // The first answer cannot be shown (it states a code), the second can.
+    [UnityTest]
+    public IEnumerator AnUnusableAnswerIsAskedForOnceMoreInsteadOfShowingAStockLine()
+    {
+        var generator = AiDialogueGenerator.Instance; Assert.That(generator, Is.Not.Null);
+        string[] names = { "provider", "apiUrl", "sessionApiKey", "enableAiGeneration", "model" };
+        var before = new object[names.Length];
+        for (int i = 0; i < names.Length; i++) before[i] = typeof(AiDialogueGenerator).GetField(names[i], Private).GetValue(generator);
+        string[] answers = { "รหัสคือ 1234", "...นับวันไม่ถูกแล้วล่ะ" };
+        var bodies = new System.Collections.Generic.List<string>();
+        var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var server = Task.Run(() => {
+            foreach (string answer in answers)
+                using (var client = listener.AcceptTcpClient())
+                using (var stream = client.GetStream())
+                {
+                    client.ReceiveTimeout = 5000; client.SendTimeout = 5000;
+                    var header = new StringBuilder(); int b;
+                    while ((b = stream.ReadByte()) >= 0) { header.Append((char)b); if (header.ToString().EndsWith("\r\n\r\n")) break; }
+                    int remaining = 0;
+                    foreach (string line in header.ToString().Split('\n')) if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) remaining = int.Parse(line.Substring(15).Trim());
+                    var buffer = new byte[4096]; var received = new System.IO.MemoryStream();
+                    while (remaining > 0) { int read = stream.Read(buffer, 0, Math.Min(buffer.Length, remaining)); if (read == 0) break; remaining -= read; received.Write(buffer, 0, read); }
+                    bodies.Add(Encoding.UTF8.GetString(received.ToArray()));
+                    byte[] body = Encoding.UTF8.GetBytes("{\"choices\":[{\"message\":{\"content\":\"{\\\"reply\\\":\\\"" + answer + "\\\",\\\"referencedFactIds\\\":[]}\"}}]}");
+                    byte[] head = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n");
+                    stream.Write(head, 0, head.Length); stream.Write(body, 0, body.Length); stream.Flush();
+                }
+        });
+        Coroutine routine = null;
+        try
+        {
+            object[] mock = { AiProviderType.OpenAiCompatible, "http://127.0.0.1:" + port + "/chat/completions", "review-dummy-not-a-real-key", true, "review-model" };
+            for (int i = 0; i < names.Length; i++) typeof(AiDialogueGenerator).GetField(names[i], Private).SetValue(generator, mock[i]);
+            bool complete = false; GeneratedChatReply result = null;
+            routine = generator.StartCoroutine(generator.GenerateReply("Alice", "Alice", "", "เธออยู่ที่นี่มากี่วันแล้วเหรอ", r => { result = r; complete = true; }));
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (!complete && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(complete, Is.True); Assert.That(result, Is.Not.Null);
+            Assert.That(result.reply, Is.EqualTo(answers[1]));
+            Assert.That(server.Wait(1000), Is.True); Assert.That(bodies.Count, Is.EqualTo(2));
+            Assert.That(bodies[0], Does.Not.Contain("คำตอบก่อนหน้านี้ใช้ไม่ได้"));
+            Assert.That(bodies[1], Does.Contain("คำตอบก่อนหน้านี้ใช้ไม่ได้"));
+        }
+        finally
+        {
+            listener.Stop(); if (routine != null) generator.StopCoroutine(routine);
+            for (int i = 0; i < names.Length; i++) typeof(AiDialogueGenerator).GetField(names[i], Private).SetValue(generator, before[i]);
+        }
+    }
+
     private IEnumerator VerifyProviderChange(bool isEvent, bool retry)
     {
         var generator = AiDialogueGenerator.Instance; Assert.That(generator, Is.Not.Null);

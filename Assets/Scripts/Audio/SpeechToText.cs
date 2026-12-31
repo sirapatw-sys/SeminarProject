@@ -14,9 +14,10 @@ using UnityEngine.Networking;
 ///
 /// * KKU IntelSphere, Google Gemini and OpenAI-compatible services get the
 ///   clip as an <c>input_audio</c> part of a chat request. KKU uses
-///   <see cref="KkuModel"/> for this whatever chat model is picked: it is the
-///   fastest one that hears Thai well (tested 2026-10-09: a 3 s Thai line
-///   came back word for word in ~2 s, ~160 tokens).
+///   <see cref="KkuModel"/> for this whatever chat model is picked, because
+///   most chat models there take no sound. gemini-3.5-flash-lite did this well
+///   until KKU stopped listing it; its successor here is the only Gemini left
+///   on the list (2026-12-29) and still needs a try with a real recording.
 /// * OpenAI uses its transcription endpoint (<see cref="OpenAiModel"/>).
 ///
 /// The names of the characters go along as spelling hints; without them
@@ -24,7 +25,7 @@ using UnityEngine.Networking;
 /// </summary>
 public static class SpeechToText
 {
-    public const string KkuModel = "gemini-3.5-flash-lite";
+    public const string KkuModel = "gemini-3.8-flash";
     public const string OpenAiModel = "gpt-4o-mini-transcribe";
     public const string OpenAiTranscriptionsUrl = "https://api.openai.com/v1/audio/transcriptions";
 

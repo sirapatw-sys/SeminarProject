@@ -11,6 +11,12 @@ namespace MysteryGame.Companions
         private CompanionStationData station;
         private Sprite shape;
         private Transform lid, paper;
+        private SpriteRenderer companionGrip, playerGrip, companionGlow, playerGlow;
+        private float lidClosedY = 0.24f;
+        // Pixel-art pieces (tools/art/two_hand_box.py); flat shapes when missing.
+        private const string ArtFolder = "Props/TwoHandBox_";
+        private static readonly Color CompanionGlow = new Color(0.55f, 0.85f, 1f);
+        private static readonly Color PlayerGlow = new Color(1f, 0.86f, 0.42f);
         public CompanionStationData Station { get { return station; } }
         public static void Install(NpcCompanionController owner)
         {
@@ -57,7 +63,72 @@ namespace MysteryGame.Companions
             renderer.sortingOrder = 10 - Mathf.RoundToInt(transform.position.y * 10f) + layer;
             return piece.transform;
         }
+        /// <summary>Where a hand holds this side's handle, in world space.</summary>
+        public Vector2 GripPoint(bool companionSide)
+        {
+            Transform grip = companionSide ? companionGrip?.transform : playerGrip?.transform;
+            if (grip != null) return grip.position;
+            float side = Mathf.Sign((companionSide ? station.companionPoint.x : station.playerPoint.x) - transform.position.x);
+            return (Vector2)transform.position + new Vector2(side * 0.5f, 0.08f);
+        }
+
+        public static CompanionStationInteraction For(CompanionStationData data)
+        {
+            foreach (var prop in FindObjectsOfType<CompanionStationInteraction>())
+                if (prop.station == data) return prop;
+            return null;
+        }
+
+        private SpriteRenderer Art(string name, string piece, Vector2 offset, int layer)
+        {
+            var sprite = Resources.Load<Sprite>(ArtFolder + piece);
+            if (sprite == null) return null;
+            var child = new GameObject(name); child.transform.SetParent(transform, false);
+            child.transform.localPosition = offset;
+            var renderer = child.AddComponent<SpriteRenderer>(); renderer.sprite = sprite;
+            renderer.sortingOrder = 10 - Mathf.RoundToInt(transform.position.y * 10f) + layer;
+            return renderer;
+        }
+
         private void BuildProp()
+        {
+            // PR #9 playtest: the box was flat coloured blocks. Use the drawn
+            // chest: body, lid, a brass handle each side and the note inside.
+            var body = Art("BoxBody", "Body", Vector2.zero, 1);
+            if (body != null)
+            {
+                var texture = Texture2D.whiteTexture;
+                shape = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * 0.5f, texture.width);
+                Piece("BoxShadow", new Vector2(0, -0.27f), new Vector2(0.95f, 0.1f), new Color(0, 0, 0, 0.35f), 0);
+                float halfWidth = body.sprite.bounds.extents.x, halfHeight = body.sprite.bounds.extents.y;
+                float side = Mathf.Sign(station.companionPoint.x - station.playerPoint.x);
+                if (side == 0f) side = -1f;
+                companionGrip = Art("CompanionGrip", "Grip", new Vector2(side * (halfWidth + 0.055f), -0.02f), 2);
+                playerGrip = Art("PlayerGrip", "Grip", new Vector2(-side * (halfWidth + 0.055f), -0.02f), 2);
+                var note = Art("BoxNote", "Note", new Vector2(0, halfHeight - 0.02f), 3);
+                var top = Art("BoxLid", "Lid", Vector2.zero, 4);
+                if (top != null && note != null && companionGrip != null && playerGrip != null)
+                {
+                    lidClosedY = halfHeight + top.sprite.bounds.extents.y - 0.03f;
+                    top.transform.localPosition = new Vector3(0, lidClosedY, 0);
+                    lid = top.transform; paper = note.transform;
+                    // Soft light behind a handle while someone holds it.
+                    companionGlow = Piece("CompanionGripGlow", companionGrip.transform.localPosition, new Vector2(0.2f, 0.4f), CompanionGlow, 1)
+                        .GetComponent<SpriteRenderer>();
+                    playerGlow = Piece("PlayerGripGlow", playerGrip.transform.localPosition, new Vector2(0.2f, 0.4f), PlayerGlow, 1)
+                        .GetComponent<SpriteRenderer>();
+                    companionGlow.enabled = playerGlow.enabled = false;
+                    paper.gameObject.SetActive(false);
+                    return;
+                }
+                foreach (Transform child in transform) Destroy(child.gameObject);
+                companionGrip = playerGrip = companionGlow = playerGlow = null;
+                if (shape != null) { Destroy(shape); shape = null; }
+            }
+            BuildFlatProp();
+        }
+
+        private void BuildFlatProp()
         {
             var texture = Texture2D.whiteTexture;
             shape = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * 0.5f, texture.width);
@@ -76,10 +147,22 @@ namespace MysteryGame.Companions
             if (lid == null || actor == null) return;
             bool completed = actor.IsCompleted(station);
             bool working = actor.ActiveStation == station && actor.Mode == CompanionMode.Helping;
-            float motion = working ? Mathf.Sin(actor.WorkAnimationTime * 5.5f) * 0.025f : 0f;
-            lid.localPosition = new Vector3(0, completed ? 0.55f : 0.24f + motion, 0);
-            lid.localRotation = Quaternion.Euler(0, 0, completed ? -14f : motion * 80f);
+            float motion = working ? Mathf.Sin(actor.WorkAnimationTime * 5.5f) * 0.012f : 0f;
+            // The lid rises with the shared progress, so both sides can see it giving.
+            float lift = working ? actor.Progress * 0.07f + Mathf.Abs(motion) : 0f;
+            lid.localPosition = new Vector3(completed ? 0.1f : 0f, completed ? lidClosedY + 0.15f : lidClosedY + lift, 0);
+            lid.localRotation = Quaternion.Euler(0, 0, completed ? -18f : motion * 120f);
             paper.gameObject.SetActive(completed);
+            if (companionGrip != null)
+            {
+                // A held handle glows in its holder's colour (blue: companion, gold: you).
+                float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 6f);
+                bool playerThere = working && Vector2.Distance(actor.PlayerFeet, station.playerPoint) <= station.radius;
+                companionGlow.enabled = working;
+                playerGlow.enabled = playerThere;
+                companionGlow.color = new Color(CompanionGlow.r, CompanionGlow.g, CompanionGlow.b, 0.55f * pulse);
+                playerGlow.color = new Color(PlayerGlow.r, PlayerGlow.g, PlayerGlow.b, 0.55f * pulse);
+            }
         }
         private void OnDestroy() { if (shape != null) Destroy(shape); }
     }

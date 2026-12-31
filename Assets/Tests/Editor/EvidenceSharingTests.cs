@@ -242,10 +242,11 @@ namespace MysteryGame.Tests
             {
                 var system = host.AddComponent<InteractionSystem>();
                 string response;
-                foreach (string name in new[] { "Painting", "Desk", "Drawer", "Door" })
+                foreach (string name in new[] { "Painting", "Desk", "Drawer", "DoorChain", "TallyMarks", "WallClock", "DoorChainLock", "Door" })
                 {
                     var data = AssetDatabase.LoadAssetAtPath<InteractionData>("Assets/Data/Interactions/" + name + "_Data.asset");
-                    Assert.That(system.TryExecute(data, out response, name == "Drawer" ? "4592" : null), Is.True, name);
+                    string answer = name == "Drawer" ? "4592" : name == "DoorChainLock" ? "703" : null;
+                    Assert.That(system.TryExecute(data, out response, answer), Is.True, name);
                 }
                 Assert.That(State.HasFlag("door_unlocked"), Is.True);
                 Assert.That(State.HasFlag("alice_evidence_arc.promised"), Is.False);

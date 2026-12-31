@@ -402,7 +402,7 @@ namespace MysteryGame.Tests
         public void AiCanStyleTheHintWithoutChangingItsAuthorizedContent(int relationship)
         {
             State.SetRelationship("Alice", relationship);
-            var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยใบ้หน่อย");
+            var context = Build("Alice", "Room01");
             GeneratedChatReply reply; string reason;
             Assert.That(NpcReplyPolicy.TryGroundReply(context, new GeneratedChatReply
             { reply = "ฉันจะบอกนายเท่านี้นะ: {hint} เราค่อยๆ คิดไปด้วยกัน", referencedFactIds = Array.Empty<string>(), relationshipDelta = 10 },
@@ -431,7 +431,7 @@ namespace MysteryGame.Tests
         [TestCase("{hint} อยู่ข้างโซฟา")]
         public void ModelCannotAddHintInformationOrOmitTheLockedCore(string text)
         {
-            var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยใบ้หน่อย");
+            var context = Build("Alice", "Room01");
             GeneratedChatReply grounded; string reason;
             Assert.That(NpcReplyPolicy.TryGroundReply(context, new GeneratedChatReply
             { reply = text, referencedFactIds = Array.Empty<string>() }, out grounded, out reason), Is.False);
@@ -441,7 +441,7 @@ namespace MysteryGame.Tests
         [Test]
         public void HintFrameCannotForgeReferencesOrCrashOnMissingReferences()
         {
-            var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยใบ้หน่อย");
+            var context = Build("Alice", "Room01");
             foreach (var refs in new[] { null, new[] { "door_locked" } })
             {
                 GeneratedChatReply grounded; string reason;
@@ -455,7 +455,7 @@ namespace MysteryGame.Tests
         {
             State.SetFlag("inspected_painting"); State.SetFlag("found_note");
             State.AddConversationTurn("Alice", "Alice", "old explicit hint: 4592");
-            var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยใบ้หน่อย");
+            var context = Build("Alice", "Room01");
             string prompt = AiDialogueGenerator.BuildReplyPrompt("Alice", "Alice", "", "ช่วยใบ้หน่อย", null, context);
             Assert.That(prompt, Does.Contain(context.DeterministicHint));
             Assert.That(prompt, Does.Contain("{hint}"));
@@ -471,7 +471,7 @@ namespace MysteryGame.Tests
             foreach (int relationship in new[] { 10, 70 })
             {
                 State.SetRelationship("Alice", relationship);
-                var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยใบ้หน่อย");
+                var context = Build("Alice", "Room01");
                 GeneratedChatReply reply; string reason;
                 Assert.That(NpcReplyPolicy.TryGroundReply(context, new GeneratedChatReply
                 { reply = "เอาล่ะ {hint}", referencedFactIds = Array.Empty<string>() }, out reply, out reason), Is.True, reason);

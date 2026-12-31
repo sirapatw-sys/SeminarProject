@@ -31,6 +31,10 @@ foreach ($npcGroup in ($npcRows | Group-Object session)) {
         FactsReported = @($npcEvents | Where-Object { $_.kind -eq 'report' }).Count
         Shares = @($npcEvents | Where-Object { $_.kind -eq 'share' -and $_.outcome -eq 'shared' }).Count
         Hypotheses = @($npcEvents | Where-Object { $_.kind -eq 'hypothesis' }).Count
+        HintsBought = @($npcEvents | Where-Object { $_.kind -eq 'hint_request' -and $_.route -ne 'refused' }).Count
+        HintsRefused = @($npcEvents | Where-Object { $_.kind -eq 'hint_request' -and $_.route -eq 'refused' }).Count
+        HintTokensSpent = (@($npcEvents | Where-Object { $_.kind -eq 'hint_request' -and $_.request -match '_cost(\d+)$' } |
+            ForEach-Object { [int]($_.request -replace '^.*_cost', '') }) | Measure-Object -Sum).Sum
         FirstInvitationSeconds = if ($null -eq $npcFirstInvite) { $null } else { $npcFirstInvite.seconds }
         FirstReportSeconds = if ($null -eq $npcFirstReport) { $null } else { $npcFirstReport.seconds }
         ReplyLatencyMedianSeconds = $npcMedian

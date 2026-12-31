@@ -227,6 +227,12 @@ public class NpcEventController : MonoBehaviour
         get { return pendingEvent != null; }
     }
 
+    /// <summary>Height of the "!" above the NPC in world units (set per scene).</summary>
+    public float IndicatorHeight
+    {
+        get { return indicatorOffset.y; }
+    }
+
     public bool TryStartPendingEvent()
     {
         if (!isActiveAndEnabled) return false;

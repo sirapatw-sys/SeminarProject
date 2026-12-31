@@ -193,6 +193,7 @@ namespace MysteryGame.Companions
             RememberShared(d, fact.factId);
             if (result.JournalEntryAdded) JournalUI.NotifyNewEntry();
             reply = Reply(show ? result.Reply : "ได้ ฉันอ่านตามข้อความที่เห็นนะ ยังไม่สรุปคำตอบของปริศนา\n\n" + result.Fact.statement, fact.factId);
+            if (show) reply.emotion = result.Emotion;   // the reaction's face; its tag is already removed
             return true;
         }
         static bool Join(DialogueManager d, NpcCompanionController a, out GeneratedChatReply reply)

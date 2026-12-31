@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using MysteryGame.Core;
+using MysteryGame.Knowledge;
 
 [Serializable]
 public class ConditionRule
@@ -44,6 +45,16 @@ public class ConditionRule
                 return string.Equals(state.GetCurrentScene(), targetId, StringComparison.Ordinal);
             case ConditionType.RoomProgressSinceLastTalk:
                 return state.HasRoomProgressChangedSinceConversation(targetId);
+            // targetId = NPC, secondaryId = emotion id, amount = threshold (0-100).
+            case ConditionType.NpcEmotionAtMost:
+                return state.GetNpcEmotion(targetId, secondaryId) <= amount;
+            case ConditionType.NpcEmotionAtLeast:
+                return state.GetNpcEmotion(targetId, secondaryId) >= amount;
+            case ConditionType.CounterAtLeast:
+                return state.GetCounter(targetId) >= amount;
+            // A fact kept in the case file (carryAcrossRooms) and revealed, from any room.
+            case ConditionType.CaseFactRevealed:
+                return CaseFile.Has(state, targetId);
             default:
                 return false;
         }
@@ -81,5 +92,10 @@ public enum ConditionType
     NpcRelationshipAtMost,
     WorldChangedSinceLastTalk,
     CurrentScene,
-    RoomProgressSinceLastTalk
+    RoomProgressSinceLastTalk,
+    // Appended only: Unity stores these by number in every asset.
+    NpcEmotionAtMost,
+    NpcEmotionAtLeast,
+    CounterAtLeast,
+    CaseFactRevealed
 }

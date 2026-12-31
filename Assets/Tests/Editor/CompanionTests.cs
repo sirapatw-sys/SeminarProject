@@ -150,7 +150,7 @@ namespace MysteryGame.Tests
         {
             State.SetCurrentScene("Room01"); State.SetRelationship("Alice", 10);
             var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
-            Assert.That(context.PlayerAskedForHint, Is.False);
+            Assert.That(context.AskedAboutPuzzle, Is.False);
             Assert.That(context.AllowedHintLevel, Is.EqualTo(HintLevel.None));
             Assert.That(NpcReplyPolicy.HintReply(context), Is.Null);
             var reply = NpcReplyPolicy.CompanionReply(context);
@@ -173,14 +173,15 @@ namespace MysteryGame.Tests
         [TestCase("ช่วยเปิดกล่องสองมือและภาพวาดต้องสำรวจยังไง")]
         [TestCase("ช่วยเปิดกล่องสองมือและภาพวาดต้องทำยังไง")]
         [TestCase("ช่วยเราหน่อย")]
-        public void MainPuzzleAndMixedRequestsKeepTheRelationshipHintGate(string message)
+        public void MainPuzzleAndMixedRequestsGetNeitherAHintNorAnActivityWhenTyped(string message)
         {
             State.SetCurrentScene("Room01"); State.SetRelationship("Alice", 10);
             var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
-            Assert.That(context.PlayerAskedForHint, Is.True);
-            Assert.That(context.AllowedHintLevel, Is.EqualTo(HintLevel.Vague));
+            Assert.That(context.AskedAboutPuzzle, Is.True);
+            Assert.That(context.PlayerAskedForHint, Is.False);
+            Assert.That(context.AllowedHintLevel, Is.EqualTo(HintLevel.None));
             Assert.That(NpcReplyPolicy.CompanionReply(context), Is.Null);
-            Assert.That(NpcReplyPolicy.HintReply(context).reply, Is.EqualTo(context.DeterministicHint));
+            Assert.That(NpcReplyPolicy.HintReply(context), Is.Null);
         }
 
         [TestCase("ช่วยหน่อย, ตามเรามาหน่อย", false)]
@@ -203,8 +204,8 @@ namespace MysteryGame.Tests
         {
             State.SetCurrentScene("Room01"); State.SetRelationship("Alice", 10);
             var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
-            Assert.That(context.PlayerAskedForHint, Is.EqualTo(hint));
-            Assert.That(context.AllowedHintLevel, Is.EqualTo(hint ? HintLevel.Vague : HintLevel.None));
+            Assert.That(context.AskedAboutPuzzle, Is.EqualTo(hint));
+            Assert.That(context.AllowedHintLevel, Is.EqualTo(HintLevel.None));
             Assert.That(State.HasFlag(BoxFact + "completed"), Is.False);
             Assert.That(State.GetRelationship("Alice"), Is.EqualTo(10));
         }
@@ -594,6 +595,11 @@ namespace MysteryGame.Tests
                 Assert.That(interactions.TryExecute(AssetDatabase.LoadAssetAtPath<InteractionData>(
                     "Assets/Data/Interactions/Drawer_Data.asset"), out response, "4592"), Is.True);
                 Assert.That(State.HasItem("key"), Is.True);
+                foreach (string name in new[] { "DoorChain", "TallyMarks", "WallClock" })
+                    Assert.That(interactions.TryExecute(AssetDatabase.LoadAssetAtPath<InteractionData>(
+                        "Assets/Data/Interactions/" + name + "_Data.asset"), out response), Is.True, name);
+                Assert.That(interactions.TryExecute(AssetDatabase.LoadAssetAtPath<InteractionData>(
+                    "Assets/Data/Interactions/DoorChainLock_Data.asset"), out response, "703"), Is.True);
                 Assert.That(InteractionSystem.CanExecute(AssetDatabase.LoadAssetAtPath<InteractionData>(
                     "Assets/Data/Interactions/Door_Data.asset"), State, out response), Is.True);
                 var scenario = KnowledgeLibrary.GetRoom("Room01").companionScenario;

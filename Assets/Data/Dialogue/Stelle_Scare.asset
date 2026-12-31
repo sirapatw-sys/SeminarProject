@@ -26,6 +26,11 @@ MonoBehaviour:
   - optionText: "ไม่เป็นไร ฉันอยู่ตรงนี้"
     responseText: "[:cry] ฮึก... ขะ...ขอบคุณค่ะ ขออยู่ใกล้ๆ นะคะ"
     actions:
+    - type: 9
+      targetId: "Stelle"
+      secondaryId: "fear"
+      amount: -10
+      text: ""
     - type: 4
       targetId: "Stelle"
       secondaryId: ""
@@ -44,6 +49,11 @@ MonoBehaviour:
   - optionText: "เงียบก่อน เดี๋ยวผีได้ยิน"
     responseText: "[:flustered] ...คะ-ค่ะ! (ปิดปากตัวเองแน่น)"
     actions:
+    - type: 9
+      targetId: "Stelle"
+      secondaryId: "fear"
+      amount: 5
+      text: ""
     - type: 4
       targetId: "Stelle"
       secondaryId: ""
@@ -52,6 +62,11 @@ MonoBehaviour:
   - optionText: "ผีมันยืนอยู่ข้างหลังเธอน่ะ"
     responseText: "[:shock] ว้ายยยยย!! ...ไม่ตลกนะคะ! ไม่ตลกเลยสักนิด!"
     actions:
+    - type: 9
+      targetId: "Stelle"
+      secondaryId: "fear"
+      amount: 10
+      text: ""
     - type: 4
       targetId: "Stelle"
       secondaryId: ""

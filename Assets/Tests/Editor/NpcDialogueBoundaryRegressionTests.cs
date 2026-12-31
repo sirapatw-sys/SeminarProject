@@ -88,7 +88,7 @@ namespace MysteryGame.Tests
                 Is.EqualTo(PlayerIntent.None), "Base classifier: " + message);
             Assert.That(PlayerIntentClassifier.IsAskingForHint(message), Is.False, message);
             var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
-            Assert.That(context.PlayerAskedForHint, Is.False, message);
+            Assert.That(context.AskedAboutPuzzle, Is.False, message);
             Assert.That(NpcReplyPolicy.HintReply(context), Is.Null);
         }
 
@@ -134,13 +134,24 @@ namespace MysteryGame.Tests
         [TestCase("Room01", "ต่อจากนี้ต้องทำอะไร")]
         [TestCase("Room01", "I'm stuck")]
         [TestCase("Room01", "what now?")]
-        public void GenuineAndMixedHelpQuestionsStillGetOnlyTheirAllowedHint(string room, string message)
+        public void TypedHelpQuestionsAreRecognizedButOnlyTheButtonGivesTheHint(string room, string message)
         {
             State.SetCurrentScene(room);
             var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
-            Assert.That(context.PlayerAskedForHint, Is.True, message);
-            Assert.That(context.AllowedHintLevel, Is.EqualTo(HintLevel.Vague));
-            Assert.That(NpcReplyPolicy.HintReply(context).reply, Is.EqualTo(context.CurrentStep.vagueHint));
+            Assert.That(context.AskedAboutPuzzle, Is.True, message);
+            Assert.That(context.PlayerAskedForHint, Is.False, message);
+            Assert.That(NpcReplyPolicy.HintReply(context), Is.Null, message);
+            Assert.That(NpcOfflineReplies.Build(context, message, State).reply,
+                Is.Not.EqualTo(context.CurrentStep.vagueHint), message);
+
+            HintRequestScope.Begin("Alice", new HintRequest { Tier = HintTier.Nudge, Message = message });
+            try
+            {
+                context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
+                Assert.That(context.PlayerAskedForHint, Is.True, message);
+                Assert.That(NpcReplyPolicy.HintReply(context).reply, Is.EqualTo(context.HintTarget.HintForTier(HintTier.Nudge)));
+            }
+            finally { HintRequestScope.End(); }
         }
 
         [TestCase("Room01", "Go inspect the painting on the wall.")]
@@ -215,10 +226,10 @@ namespace MysteryGame.Tests
                 room.steps.Add(new PuzzleStep { stepId = "inspect_statue", vagueHint = "ลองสังเกตรอบตัวก่อน" });
                 KnowledgeLibrary.Register(room); State.SetCurrentScene(room.roomId);
                 var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "How do I inspect this statue?");
-                Assert.That(context.PlayerAskedForHint, Is.True);
-                Assert.That(NpcReplyPolicy.HintReply(context).reply, Is.EqualTo(room.steps[0].vagueHint));
+                Assert.That(context.AskedAboutPuzzle, Is.True);
+                Assert.That(NpcReplyPolicy.HintReply(context), Is.Null);
                 context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "How do you feel about this statue?");
-                Assert.That(context.PlayerAskedForHint, Is.False);
+                Assert.That(context.AskedAboutPuzzle, Is.False);
                 GeneratedChatReply grounded; string reason;
                 Assert.That(NpcReplyPolicy.TryGroundReply(context, new GeneratedChatReply
                     { reply = "The statue is crooked.", referencedFactIds = Array.Empty<string>() }, out grounded, out reason), Is.False);

@@ -132,6 +132,9 @@ public class JournalUI : MonoBehaviour
     {
         public string Room;
         public JournalEntry Entry;
+        // Entry text without face tags: saves from before they were
+        // stripped at the source may still hold "[Stelle:cry]".
+        public string Text;
         public float TitleHeight;
         public float Height;
 
@@ -147,7 +150,7 @@ public class JournalUI : MonoBehaviour
             GUI.DrawTexture(card, ui.entryTexture);
             GUI.Label(new Rect(card.x + 14f, card.y + 8f, card.width - 28f, TitleHeight), Entry.Title, ui.entryTitleStyle);
             GUI.Label(new Rect(card.x + 14f, card.y + 10f + TitleHeight, card.width - 28f, card.height - TitleHeight - 16f),
-                      Entry.Text, ui.entryTextStyle);
+                      Text, ui.entryTextStyle);
         }
     }
 
@@ -194,10 +197,12 @@ public class JournalUI : MonoBehaviour
 
                 float textWidth = width - 28f;
                 float titleHeight = entryTitleStyle.CalcHeight(new GUIContent(entry.Title), textWidth);
-                float textHeight = entryTextStyle.CalcHeight(new GUIContent(entry.Text), textWidth);
+                string text = StoryMarkup.ToRich(FaceTags.Remove(entry.Text, out _));
+                float textHeight = entryTextStyle.CalcHeight(new GUIContent(text), textWidth);
                 rows.Add(new Row
                 {
                     Entry = entry,
+                    Text = text,
                     TitleHeight = titleHeight,
                     Height = titleHeight + textHeight + 30f,
                 });
@@ -262,6 +267,7 @@ public class JournalUI : MonoBehaviour
         {
             fontSize = 14,
             wordWrap = true,
+            richText = true,   // [[highlights]] from StoryMarkup
         };
         entryTextStyle.normal.textColor = new Color(0.86f, 0.9f, 0.96f);
 

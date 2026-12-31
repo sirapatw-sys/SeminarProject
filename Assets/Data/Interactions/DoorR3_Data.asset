@@ -37,9 +37,9 @@ MonoBehaviour:
   popupItemId: ""
   popupItemName: ""
   popupItemDescription: ""
-  transitionScene: ""
-  transitionMessage: "ประตูเปิดออกสู่ทางเดินมืดสนิท...\nเบื้องหลังคุณ เสียงกล่องดนตรีบรรเลงเพลงกล่อมเด็กจนจบเพลง แล้วทุกอย่างก็เงียบลง\n\nบทที่ 1 จบลงเพียงเท่านี้"
-  endsDemo: 1
+  transitionScene: "Room04"
+  transitionMessage: "ประตูเปิดออกสู่ทางเดินมืดสนิท...\nเสียงกล่องดนตรีแผ่วลงข้างหลัง ทางเดินพาคุณวกกลับมา\n...ห้องที่คุ้นเคยที่สุด"
+  endsDemo: 0
   scareOnSuccess: 0
   successClip: {fileID: 0}
   successClipVolume: 0.14

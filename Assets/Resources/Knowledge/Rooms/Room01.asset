@@ -38,7 +38,16 @@ MonoBehaviour:
   - "ลูกศร"
   - "รอยลูกศร"
   - "note margin"
-  roomDescription: "ห้องทำงานธรรมดาที่มืดสลัว ผนังวอลเปเปอร์ลายทางสีเขียวหม่น มีเพียงโคมไฟบนโต๊ะทำงานที่ยังเปิดทิ้งไว้กับเทียนไม่กี่เล่มบนตู้ข้างผนัง แสงจันทร์ซีดลอดหน้าต่างที่เปิดไม่ได้ ผนังด้านบนมีตู้หนังสือสองตู้ทางซ้าย นาฬิกาแขวนที่หยุดเดิน ภาพวาดปราสาทใต้แสงจันทร์ที่แขวนเอียงนิดๆ อยู่ตรงกลาง กระดานโน้ต และตู้วางของที่มีเทียนกับรูปถ่าย ประตูทางออกอยู่มุมขวาบน ข้างประตูมีรอยขีดนับวันกรีดลงบนวอลเปเปอร์ โต๊ะทำงานอยู่ฝั่งซ้าย ข้างกันเป็นตู้ลิ้นชักสูงที่คล้องแม่กุญแจไว้ มีกระดาษกระจายอยู่บนพื้น พรมแดงกลางห้อง และโซฟาตัวยาวที่มุมขวาหันเข้าหาโต๊ะเตี้ย"
+  - "โซ่"
+  - "รอยขีด"
+  - "นาฬิกาแขวน"
+  - "รูปถ่าย"
+  - "กระดาษบนพื้น"
+  - "chain"
+  - "tally"
+  - "clock"
+  - "photo"
+  roomDescription: "ห้องทำงานธรรมดาที่มืดสลัว ผนังวอลเปเปอร์ลายทางสีเขียวหม่น มีเพียงโคมไฟบนโต๊ะทำงานที่ยังเปิดทิ้งไว้กับเทียนไม่กี่เล่มบนตู้ข้างผนัง แสงจันทร์ซีดลอดหน้าต่างที่เปิดไม่ได้ ผนังด้านบนมีตู้หนังสือสองตู้ทางซ้าย นาฬิกาแขวนที่หยุดเดิน ภาพวาดปราสาทใต้แสงจันทร์ที่แขวนเอียงนิดๆ อยู่ตรงกลาง กระดานโน้ต และตู้วางของที่มีเทียนกับรูปถ่าย ประตูทางออกอยู่มุมขวาบน มีโซ่คล้องแม่กุญแจรหัสอีกชั้น ข้างประตูมีรอยขีดนับวันกรีดลงบนวอลเปเปอร์ โต๊ะทำงานอยู่ฝั่งซ้าย ข้างกันเป็นตู้ลิ้นชักสูงที่คล้องแม่กุญแจไว้ มีกระดาษกระจายอยู่บนพื้น พรมแดงกลางห้อง และโซฟาตัวยาวที่มุมขวาหันเข้าหาโต๊ะเตี้ย"
   background: {fileID: 21300000, guid: 5cf722e816c54ff5a0704b0968fe5701, type: 3}
   sounds:
   - clip: {fileID: 8300000, guid: e49a4bb20c59497ab7c95f3ce3b04303, type: 3}
@@ -56,6 +65,7 @@ MonoBehaviour:
       targetId: inspected_painting
       amount: 0
     isPuzzleAnswer: 0
+    carryAcrossRooms: 1
   - factId: desk_note
     canShareAsEvidence: 1
     evidenceTitle: "กระดาษโน้ตจากขอบโต๊ะ"
@@ -111,6 +121,69 @@ MonoBehaviour:
       amount: 0
     isPuzzleAnswer: 0
     isPuzzleGuidance: 0
+  - factId: door_chain_plaque
+    canShareAsEvidence: 1
+    evidenceTitle: "ป้ายบนโซ่คล้องประตู"
+    evidenceAliases: ["ป้าย", "โซ่", "ป้ายบนโซ่"]
+    statement: "ประตูทางออกมีโซ่คล้องอีกชั้น ล็อกด้วยแม่กุญแจรหัสสามหลัก ป้ายใต้แม่กุญแจเขียนว่า '[คืน] แล้วตามด้วย [ชั่วโมงที่นาฬิกาหลับ]'"
+    revealedWhen:
+    - type: 0
+      targetId: saw_door_chain
+      amount: 0
+    isPuzzleAnswer: 0
+  - factId: door_tally
+    canShareAsEvidence: 1
+    evidenceTitle: "รอยขีดข้างประตู"
+    evidenceAliases: ["รอยขีด", "รอยนับ"]
+    statement: "ข้างประตูมีรอยขีดนับบนวอลเปเปอร์ เป็นกลุ่มห้าเส้นหนึ่งกลุ่มกับอีกสองเส้น รวมเจ็ดเส้น เหมือนมีคนนับคืน"
+    revealedWhen:
+    - type: 0
+      targetId: counted_tally
+      amount: 0
+    isPuzzleAnswer: 0
+    carryAcrossRooms: 1
+  - factId: wall_clock_three
+    canShareAsEvidence: 1
+    evidenceTitle: "นาฬิกาแขวนที่หยุดเดิน"
+    evidenceAliases: ["นาฬิกาแขวน", "นาฬิกา"]
+    statement: "นาฬิกาแขวนในห้องทำงานหยุดที่ตีสามพอดี (03:00) เข็มวินาทีสั่นอยู่กับที่"
+    revealedWhen:
+    - type: 0
+      targetId: inspected_wall_clock
+      amount: 0
+    isPuzzleAnswer: 0
+    carryAcrossRooms: 1
+  - factId: family_photo
+    canShareAsEvidence: 1
+    evidenceTitle: "รูปถ่ายบนตู้ริมผนัง"
+    evidenceAliases: ["รูปถ่าย", "รูปครอบครัว"]
+    statement: "รูปถ่ายบนตู้ริมผนัง ชายถือนาฬิกาพกยืนกับเด็กหญิงผมเปีย หลังรูปเขียนว่า 'พ่อจะกลับก่อนตีสาม — อ.'"
+    revealedWhen:
+    - type: 0
+      targetId: inspected_family_photo
+      amount: 0
+    isPuzzleAnswer: 0
+    carryAcrossRooms: 1
+  - factId: floor_papers_1951
+    canShareAsEvidence: 1
+    evidenceTitle: "ใบเสร็จบนพื้น"
+    evidenceAliases: ["ใบเสร็จ", "กระดาษบนพื้น"]
+    statement: "ใบเสร็จร้านซ่อมนาฬิกาที่กระจายบนพื้น ลงวันที่ 3 กรกฎาคม 1951"
+    revealedWhen:
+    - type: 0
+      targetId: inspected_floor_papers
+      amount: 0
+    isPuzzleAnswer: 0
+    carryAcrossRooms: 1
+  - factId: door_chain_code
+    statement: "รหัสแม่กุญแจบนโซ่ประตูคือ 703: จำนวนคืนจากรอยขีด (7) ต่อด้วยชั่วโมงที่นาฬิกาหยุดแบบสองหลัก (03)"
+    revealedWhen:
+    - type: 0
+      targetId: saw_door_chain
+      amount: 0
+    isPuzzleAnswer: 1
+    protectedTerms:
+    - "703"
   steps:
   - stepId: inspect_painting
     summary: "ตรวจภาพวาดบนผนัง"
@@ -123,6 +196,11 @@ MonoBehaviour:
     vagueHint: "ห้องนี้มีอะไรบางอย่างดูไม่เข้าที่เข้าทางอยู่นะ"
     normalHint: "ลองสังเกตผนังห้องดูดีๆ สิ มีอะไรแปลกตาไหม"
     explicitHint: "ภาพวาดบนผนังนั่นดูแปลกๆ นะ ลองไปดูใกล้ๆ สิ"
+    nudgeHint: "ห้องนี้เงียบจนน่าอึดอัด ลองเดินดูรอบๆ ก่อนก็ได้"
+    solutionHint: "ยกกรอบภาพวาดบนผนังขึ้นดู ด้านหลังมีข้อความเขียนไว้"
+    branchId: A
+    topicTerms: ["ภาพวาด", "กรอบภาพ", "painting"]
+    requiredEvidence: []
   - stepId: search_desk
     summary: "ตรวจขอบโต๊ะทำงานตามข้อความที่เขียนไว้หลังภาพวาด"
     interactionId: inspect_desk
@@ -137,6 +215,11 @@ MonoBehaviour:
     vagueHint: "ข้อความที่เพิ่งเจอน่าจะอยากบอกอะไรเราอยู่นะ"
     normalHint: "ข้อความนั่นพูดถึงที่ทำงานของใครบางคน... ในห้องนี้มีอะไรแบบนั้นบ้าง"
     explicitHint: "ลองไปดูแถวโต๊ะทำงานสิ"
+    nudgeHint: "ข้อความที่เจอน่าจะเขียนถึงที่ไหนสักแห่งในห้องนี้"
+    solutionHint: "ตรวจขอบโต๊ะทำงาน มีกระดาษโน้ตซ่อนอยู่"
+    branchId: A
+    topicTerms: ["โต๊ะ", "ขอบโต๊ะ", "desk"]
+    requiredEvidence: [painting_arrow]
   - stepId: open_drawer
     summary: "ใส่รหัส 4592 เพื่อปลดล็อคลิ้นชักและเอากุญแจ"
     interactionId: open_drawer
@@ -151,12 +234,93 @@ MonoBehaviour:
     vagueHint: "สิ่งที่อ่านเห็นกับสิ่งที่เราสรุป อาจยังไม่เหมือนกันนะ"
     normalHint: "ตัวเลขอาจต้องมีข้อมูลเรื่องลำดับประกอบ ลองตรวจรอยจางบนขอบกระดาษที่โต๊ะอีกครั้ง หรือชวนฉันไปสำรวจ"
     explicitHint: "ตรวจลูกศรบนขอบกระดาษที่โต๊ะ แล้วลองอ่านตัวเลขตามทิศนั้นก่อนทดสอบกับลิ้นชัก เธอเป็นคนเลือกลำดับและลองเองนะ"
+    nudgeHint: "ตัวเลขบนกระดาษอาจยังไม่ได้บอกทุกอย่าง"
+    solutionHint: "อ่านตัวเลขบนโน้ตจากขวาไปซ้าย ได้ 4592"
+    branchId: A
+    topicTerms: ["ลิ้นชัก", "แม่กุญแจ", "drawer"]
+    requiredEvidence: [desk_note, note_direction]
+  - stepId: inspect_door_chain
+    summary: "ตรวจโซ่คล้องประตูและป้ายใต้แม่กุญแจ"
+    interactionId: inspect_door_chain
+    availableWhen: []
+    completedWhen:
+    - type: 0
+      targetId: saw_door_chain
+      amount: 0
+    vagueHint: "ลองดูที่ประตูอีกทีสิ ไม่ได้มีแค่รูกุญแจหรอก"
+    normalHint: "ลองดูที่ประตูอีกทีสิ ไม่ได้มีแค่รูกุญแจหรอก"
+    explicitHint: "ป้ายบนโซ่บอกว่ารหัสมาจากสองอย่างในห้องนี้"
+    nudgeHint: "ประตูนี่ดูแน่นหนากว่าที่คิดนะ"
+    solutionHint: "โซ่ต้องใช้จำนวนคืนกับชั่วโมงที่นาฬิกาหยุด"
+    branchId: B
+    topicTerms: ["โซ่", "ป้าย", "chain"]
+    requiredEvidence: []
+  - stepId: count_tally
+    summary: "นับรอยขีดข้างประตู"
+    interactionId: inspect_tally_marks
+    availableWhen:
+    - type: 0
+      targetId: saw_door_chain
+      amount: 0
+    completedWhen:
+    - type: 0
+      targetId: counted_tally
+      amount: 0
+    vagueHint: "ผนังข้างประตูมีรอยอะไรบางอย่าง"
+    normalHint: "ป้ายพูดถึง 'คืน' ...รอยข้างประตูน่าจะนับอะไรอยู่"
+    explicitHint: "รอยขีดแต่ละเส้นคือหนึ่งคืน ลองนับดู"
+    nudgeHint: "ห้องนี้มีร่องรอยของคนที่อยู่มานาน"
+    solutionHint: "รอยขีดมีทั้งหมด 7 เส้น"
+    branchId: B
+    topicTerms: ["รอยขีด", "รอยนับ", "tally"]
+    requiredEvidence: [door_chain_plaque]
+  - stepId: read_wall_clock
+    summary: "ดูว่านาฬิกาแขวนหยุดที่เวลาไหน"
+    interactionId: inspect_wall_clock
+    availableWhen: []
+    completedWhen:
+    - type: 0
+      targetId: inspected_wall_clock
+      amount: 0
+    vagueHint: "นาฬิกาบนผนังหยุดเดินนะ"
+    normalHint: "ป้ายพูดถึง 'ชั่วโมงที่นาฬิกาหลับ' นาฬิกาที่หยุดอยู่ช่วยได้"
+    explicitHint: "ดูว่าเข็มชั่วโมงหยุดที่เลขอะไร"
+    nudgeHint: "ห้องนี้เงียบผิดปกติ ไม่มีเสียงอะไรเดินเลย"
+    solutionHint: "นาฬิกาหยุดที่ตีสามพอดี"
+    branchId: B
+    topicTerms: ["นาฬิกาแขวน", "นาฬิกา", "clock"]
+    requiredEvidence: []
+  - stepId: open_door_chain
+    summary: "ใส่รหัสจากรอยขีดและนาฬิกาเพื่อปลดโซ่"
+    interactionId: open_door_chain
+    availableWhen:
+    - type: 0
+      targetId: counted_tally
+      amount: 0
+    - type: 0
+      targetId: inspected_wall_clock
+      amount: 0
+    completedWhen:
+    - type: 0
+      targetId: door_chain_open
+      amount: 0
+    vagueHint: "กลับไปที่โซ่ประตูสิ"
+    normalHint: "เอาจำนวนคืนที่นับได้ มาต่อกับชั่วโมงของนาฬิกาที่หยุด"
+    explicitHint: "เรียงเป็น [คืน][ชั่วโมงสองหลัก]"
+    nudgeHint: "เรามีข้อมูลพอแล้วมั้ง"
+    solutionHint: "รหัสคือ 703"
+    branchId: B
+    topicTerms: ["โซ่", "รหัสโซ่", "แม่กุญแจบนโซ่", "chain"]
+    requiredEvidence: [door_tally, wall_clock_three]
   - stepId: unlock_door
     summary: "ใช้กุญแจทองเหลืองเปิดประตูทางออก"
     interactionId: unlock_door
     availableWhen:
     - type: 2
       targetId: key
+      amount: 0
+    - type: 0
+      targetId: door_chain_open
       amount: 0
     completedWhen:
     - type: 0
@@ -165,3 +329,8 @@ MonoBehaviour:
     vagueHint: "เหมือนเราจะได้ของที่ต้องใช้มาแล้วนะ"
     normalHint: "ของที่เพิ่งได้มา น่าจะพาเราออกไปจากที่นี่ได้"
     explicitHint: "ลองเอากุญแจที่ได้มาไปที่ประตูดูสิ"
+    nudgeHint: "เหมือนทางออกจะอยู่ไม่ไกลแล้วนะ"
+    solutionHint: "เอากุญแจทองเหลืองไปไขประตูทางออก"
+    branchId: exit
+    topicTerms: ["ประตู", "กุญแจ", "door"]
+    requiredEvidence: [drawer_key]

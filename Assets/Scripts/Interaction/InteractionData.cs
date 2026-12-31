@@ -21,6 +21,9 @@ public class InteractionData : ScriptableObject
     public InputPuzzleData inputPuzzle;
     [Tooltip("Hide from focus selection until conditions hold (e.g. a guarded door).")]
     public bool hideFocusUntilAvailable;
+    [Tooltip("With hideFocusUntilAvailable: offer the prompt once this flag holds even if other " +
+             "conditions do not, so pressing E says what is still missing (Room02's gate after Sena).")]
+    public string revealFocusWhenFlag;
     [Tooltip("Optional preparation time when inspecting alone; an active companion hold skips it.")]
     [Min(0f)] public float soloPreparationSeconds;
     public string helperNpcId;
@@ -72,6 +75,9 @@ public class InteractionData : ScriptableObject
 
     [Tooltip("Ends the demo instead of loading a scene: fades out on the message.")]
     public bool endsDemo;
+
+    [Tooltip("Opens this truth board on success (Room04's wall clock); its ending plays through EndingPlayer.")]
+    public MysteryGame.Story.DeductionData deductionBoard;
 
     [Header("Feedback")]
     [Tooltip("The haunted room sometimes answers: after a success there is a chance a quiet room noise follows a few seconds later.")]

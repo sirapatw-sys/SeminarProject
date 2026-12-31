@@ -6,7 +6,30 @@ namespace MysteryGame.Core
 {
     public static class ContentValidator
     {
+        // CaseFactRevealed targets seen while validating, checked once every
+        // room's facts are known. Validation is single-threaded editor work.
+        [System.ThreadStatic] private static List<string> caseFactReferences;
+
         public static List<string> Validate(GameDefinition game, IEnumerable<InteractionData> interactions,
+            IEnumerable<InputPuzzleData> puzzles, IEnumerable<MiniEventData> events)
+        {
+            caseFactReferences = new List<string>();
+            try
+            {
+                var errors = ValidateAll(game, interactions, puzzles, events);
+                if (game != null)
+                    foreach (string id in caseFactReferences)
+                    {
+                        var fact = game.rooms.Where(r => r != null).Select(r => r.FindFact(id)).FirstOrDefault(f => f != null);
+                        if (fact == null || !fact.carryAcrossRooms)
+                            errors.Add("Case-fact condition names a missing or non-carried fact " + id);
+                    }
+                return errors;
+            }
+            finally { caseFactReferences = null; }
+        }
+
+        private static List<string> ValidateAll(GameDefinition game, IEnumerable<InteractionData> interactions,
             IEnumerable<InputPuzzleData> puzzles, IEnumerable<MiniEventData> events)
         {
             var errors = new List<string>();
@@ -154,6 +177,7 @@ namespace MysteryGame.Core
                         if (reaction == null) continue;
                         if (string.IsNullOrWhiteSpace(reaction.reply)) errors.Add(npc.npcId + ": empty evidence reply " + reaction.factId);
                         Rules(reaction.when, itemIds, npcIds, errors, roomIds);
+                        Actions(reaction.actions, itemIds, npcIds, errors);
                     }
             }
             foreach (var interaction in allInteractions)
@@ -227,8 +251,17 @@ namespace MysteryGame.Core
                 if ((rule.type == ConditionType.HasItem || rule.type == ConditionType.MissingItem) && !items.Contains(rule.targetId))
                     errors.Add("Unknown condition item " + rule.targetId);
                 if ((rule.type == ConditionType.RelationshipAtLeast || rule.type == ConditionType.RelationshipAtMost ||
-                    rule.type == ConditionType.RoomProgressSinceLastTalk) && !npcs.Contains(rule.targetId))
+                    rule.type == ConditionType.RoomProgressSinceLastTalk ||
+                    rule.type == ConditionType.NpcEmotionAtMost || rule.type == ConditionType.NpcEmotionAtLeast) &&
+                    !npcs.Contains(rule.targetId))
                     errors.Add("Unknown condition npc " + rule.targetId);
+                if ((rule.type == ConditionType.NpcEmotionAtMost || rule.type == ConditionType.NpcEmotionAtLeast) &&
+                    (string.IsNullOrWhiteSpace(rule.secondaryId) || rule.amount < 0 || rule.amount > 100))
+                    errors.Add("Emotion condition on " + rule.targetId + " needs an emotion id and a 0-100 amount.");
+                if (rule.type == ConditionType.CaseFactRevealed && caseFactReferences != null)
+                    caseFactReferences.Add(rule.targetId);
+                if (!System.Enum.IsDefined(typeof(ConditionType), rule.type))
+                    errors.Add("Unknown condition type " + (int)rule.type);
             }
         }
         private static void Actions(IEnumerable<ActionCommand> actions, HashSet<string> items, HashSet<string> npcs, List<string> errors)
@@ -241,6 +274,13 @@ namespace MysteryGame.Core
                     errors.Add("Unknown action item " + action.targetId);
                 if (action.type == ActionType.ChangeRelationship && !npcs.Contains(action.targetId))
                     errors.Add("Unknown action npc " + action.targetId);
+                if ((action.type == ActionType.AddCounter || action.type == ActionType.GrantHintTokens) &&
+                    string.IsNullOrWhiteSpace(action.targetId))
+                    errors.Add(action.type + " needs a target id.");
+                if (action.type == ActionType.GrantHintTokens && action.amount <= 0)
+                    errors.Add("GrantHintTokens " + action.targetId + " must grant at least one token.");
+                if (!System.Enum.IsDefined(typeof(ActionType), action.type))
+                    errors.Add("Unknown action type " + (int)action.type);
             }
         }
     }

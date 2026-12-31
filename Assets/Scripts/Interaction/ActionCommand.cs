@@ -53,6 +53,16 @@ public class ActionCommand
             case ActionType.ChangeNpcRelationship:
                 state.ChangeNpcRelationship(targetId, secondaryId, amount);
                 break;
+            case ActionType.AddCounter:
+                state.AddCounter(targetId, amount);
+                break;
+            // targetId = reward id: each reward pays out once per game.
+            case ActionType.GrantHintTokens:
+                string granted = "reward." + targetId + ".granted";
+                if (string.IsNullOrWhiteSpace(targetId) || amount <= 0 || state.HasFlag(granted)) break;
+                state.SetFlag(granted);
+                state.AddCounter(CounterIds.HintTokens, amount);
+                break;
         }
     }
 }
@@ -69,5 +79,8 @@ public enum ActionType
     AddNpcMemory,
     ChangeNpcNeed,
     ChangeNpcEmotion,
-    ChangeNpcRelationship
+    ChangeNpcRelationship,
+    // Appended only: Unity stores these by number in every asset.
+    AddCounter,
+    GrantHintTokens
 }

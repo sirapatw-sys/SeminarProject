@@ -316,7 +316,9 @@ public class Room01CompanionTests
         for (float y = -3.7f; y <= 1.3f; y += 1.5f)
             for (float x = -6.5f; x <= 6.5f; x += 2f) targets.Add(new Vector2(x, y));
         targets.AddRange(new[] { new Vector2(-7.1f, 0.8f), new Vector2(-6.9f, 1.2f), new Vector2(-6.5f, 1.2f), new Vector2(-6.2f, 1.2f) });
-        int sampled = 0; bool reviewedCorner = false; Vector2 start = station.companionPoint;
+        // A fixed start (the box's old companion side) keeps this sample set the same
+        // when the box layout changes.
+        int sampled = 0; bool reviewedCorner = false; Vector2 start = new Vector2(-0.9f, -2.65f);
         foreach (Vector2 target in targets)
         {
             if (Vector2.Distance(start, target) < 3f || !actor.IsFree(target)) continue;

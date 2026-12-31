@@ -28,6 +28,11 @@ MonoBehaviour:
   - optionText: "ใจเย็นก่อน ขอฟังทั้งสองคนหน่อย"
     responseText: "...ก็ได้ ฉันแค่อยากออกไปจากที่นี่ ก่อนที่เราจะลืมว่าตัวเองเป็นใคร"
     actions:
+    - type: 9
+      targetId: "Stelle"
+      secondaryId: "fear"
+      amount: -15
+      text: ""
     - type: 4
       targetId: "Rina"
       secondaryId: ""
@@ -61,6 +66,11 @@ MonoBehaviour:
   - optionText: "ทั้งคู่พูดถูก เราจะทำอย่างระวัง และจะไม่ทิ้งใครไว้"
     responseText: "[Stelle:blank] ...ถ้าคุณว่าอย่างนั้น สเตลก็... ลองดูก็ได้ค่ะ"
     actions:
+    - type: 9
+      targetId: "Stelle"
+      secondaryId: "fear"
+      amount: -30
+      text: ""
     - type: 4
       targetId: "Rina"
       secondaryId: ""
@@ -94,6 +104,11 @@ MonoBehaviour:
   - optionText: "รินะพูดถูก เราต้องหาทางออก"
     responseText: "[Stelle:cry] ฮือ... ไม่มีใครเข้าใจสเตลเลย"
     actions:
+    - type: 9
+      targetId: "Stelle"
+      secondaryId: "fear"
+      amount: 15
+      text: ""
     - type: 4
       targetId: "Rina"
       secondaryId: ""
@@ -127,6 +142,11 @@ MonoBehaviour:
   - optionText: "สเตลพูดถูก อย่าไปยุ่งกับของผีดีกว่า"
     responseText: "...ก็ตามใจ แต่ถ้าติดอยู่ที่นี่ไปตลอดชีวิต อย่ามาบ่นกับฉันล่ะ"
     actions:
+    - type: 9
+      targetId: "Stelle"
+      secondaryId: "fear"
+      amount: -20
+      text: ""
     - type: 4
       targetId: "Rina"
       secondaryId: ""

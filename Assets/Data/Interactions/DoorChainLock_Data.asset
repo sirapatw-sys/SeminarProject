@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36255b07bb73faf4fae200dd065a6dad, type: 3}
+  m_Name: DoorChainLock_Data
+  m_EditorClassIdentifier:
+  inputPuzzle: {fileID: 11400000, guid: 5701a1c0de0c4a0b9d1e2f3a4b5c6d07, type: 2}
+  interactionId: open_door_chain
+  displayName: "แม่กุญแจรหัสบนโซ่"
+  interactionMessage: "แม่กุญแจดังคลิก โซ่หล่นลงข้างประตู ตอนนี้เหลือแค่รูกุญแจของประตูเท่านั้น"
+  failureMessage: "ป้ายใต้แม่กุญแจเขียนว่า '[คืน] แล้วตามด้วย [ชั่วโมงที่นาฬิกาหลับ]'\nฉันยังรู้ไม่พอจะลองหมุนรหัส"
+  repeatable: 0
+  alreadyCompletedMessage: "โซ่ถูกปลดออกแล้ว"
+  conditions:
+  - type: 0
+    targetId: counted_tally
+    amount: 0
+  - type: 0
+    targetId: inspected_wall_clock
+    amount: 0
+  actions:
+  - type: 0
+    targetId: door_chain_open
+    amount: 0
+    text: 
+  - type: 5
+    targetId: 
+    amount: 0
+    text: "Opened the door chain with code 703"

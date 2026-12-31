@@ -16,6 +16,22 @@ public class InputPuzzleData : ScriptableObject
     public List<ActionCommand> successActions = new List<ActionCommand>();
     public string solvedFlag;
     [TextArea(2, 4)] public string failureMessage = "คำตอบยังไม่ถูกต้องค่ะ";
+    [Tooltip("Extra lines added to the failure message once the player has missed this many times, " +
+             "so a stuck player is not left with the same sentence forever.")]
+    public List<PuzzleMissHint> missHints = new List<PuzzleMissHint>();
+
+    /// <summary>The failure message, with the strongest hint earned by <paramref name="misses"/> wrong answers.</summary>
+    public string FailureMessageAfter(int misses)
+    {
+        PuzzleMissHint best = null;
+        if (missHints != null)
+            foreach (PuzzleMissHint hint in missHints)
+                if (hint != null && hint.afterMisses > 0 && misses >= hint.afterMisses &&
+                    !string.IsNullOrWhiteSpace(hint.text) && (best == null || hint.afterMisses > best.afterMisses))
+                    best = hint;
+        if (best == null) return failureMessage;
+        return string.IsNullOrWhiteSpace(failureMessage) ? best.text : failureMessage + "\n" + best.text;
+    }
 
     public bool Accepts(string answer)
     {
@@ -66,4 +82,11 @@ public class InputPuzzleData : ScriptableObject
     {
         return Regex.Replace((value ?? string.Empty).Trim().ToLowerInvariant(), @"\s+", string.Empty);
     }
+}
+
+[System.Serializable]
+public class PuzzleMissHint
+{
+    [Min(1)] public int afterMisses = 2;
+    [TextArea(2, 4)] public string text;
 }

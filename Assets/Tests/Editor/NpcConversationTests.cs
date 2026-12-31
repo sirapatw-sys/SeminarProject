@@ -310,6 +310,7 @@ namespace MysteryGame.Tests
             State.SetFlag("music_box_needs_key");
             State.SetFlag("found_winding_key");
             State.SetFlag("ghost_lullaby_played");
+            State.SetFlag("opened_toy_chest"); State.SetFlag("stelle_sang_verse"); State.SetFlag("lullaby_finished");
             Assert.That(LoadEvent("Stelle_Hurt_Event").CanTrigger(State), Is.True);
             Assert.That(LoadEvent("Stelle_Relief_Event").CanTrigger(State), Is.False);
 
@@ -366,13 +367,13 @@ namespace MysteryGame.Tests
         [Test]
         public void EveryNpcCanCallThePlayerOverAboutATopicOfItsOwn()
         {
-            string[] scenes = { "Room01", "Room02", "Room03" };
+            string[] scenes = { "Room01", "Room02", "Room03", "Room04" };
             var homes = new Dictionary<string, string[]>
             {
                 { "Alice", scenes },
                 { "Sena", new[] { "Room02" } },
-                { "Rina", new[] { "Room03" } },
-                { "Stelle", new[] { "Room03" } },
+                { "Rina", new[] { "Room03", "Room04" } },
+                { "Stelle", new[] { "Room03", "Room04" } },
             };
 
             foreach (KeyValuePair<string, string[]> npc in homes)
@@ -427,13 +428,232 @@ namespace MysteryGame.Tests
         }
 
         [Test]
+        public void ASavedKkuModelThatKkuRemovedFallsBackToTheDefault()
+        {
+            // PR #9 playtest (2026-12-06): gpt-5.6-terra is gone from IntelSphere.
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel("gpt-5.6-terra"), Is.True);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel("gpt-5.6-luna"), Is.True);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel(AiDialogueGenerator.DefaultKkuModel), Is.False);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel("glm-5.2-maas"), Is.False);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel(null), Is.False);
+        }
+
+        [TestCase("gemini-4-argon")]
+        [TestCase("gemini-4-carbon")]
+        [TestCase("gemini-4-neon")]
+        [TestCase("medgemma2-4b")]
+        [TestCase("medgemma-latest")]
+        [TestCase("qwen3.8-27b")]
+        [TestCase("qwen4-35b")]
+        [TestCase("qwen-latest")]
+        public void ModelsThatDoNotWorkInTheGameAreNeverOffered(string id)
+        {
+            // PR #9 playtest (2026-12-12) and the 2026-12-29 benchmark, also after "โหลดรายชื่อล่าสุด".
+            Assert.That(AiDialogueGenerator.IsUnusableKkuModel(id), Is.True);
+            Assert.That(AiDialogueGenerator.IsRetiredKkuModel(id), Is.True, "a saved choice moves to the default");
+            Assert.That(AiSettingsPanel.OfferedModels(AiProviderType.KkuIntelsphere, new[] { id, "glm-5.2-maas" }),
+                Is.EqualTo(new[] { "glm-5.2-maas" }));
+            Assert.That(AiSettingsPanel.OfferedModels(AiProviderType.OpenAiCompatible, new[] { id }),
+                Is.EqualTo(new[] { id }), "only KKU's list is filtered");
+        }
+
+        [Test]
+        public void ModelsSayHowSmartAndHowFastTheyAre()
+        {
+            bool warning;
+            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, AiDialogueGenerator.DefaultKkuModel, out warning),
+                Is.EqualTo("ค่าเริ่มต้น  •  แนะนำมาก  •  ฉลาดที่สุด | ตอบไวมาก"));
+            Assert.That(warning, Is.False);
+            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "muse-spark-1.3", out warning),
+                Is.EqualTo("แนะนำมาก  •  ฉลาดที่สุด | ตอบไวมาก"));
+            foreach (string id in new[] { "muse-latest", "gemma-latest", "gemma4-26b", "deepseek-v4.1-flash-maas" })
+                Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, id, out warning), Does.StartWith("แนะนำ  •  "), id);
+            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "grok-latest", out warning),
+                Is.EqualTo("ฉลาดที่สุด | ตอบช้ามาก"), "too slow to recommend");
+            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "glm-5.2-maas", out warning), Does.Not.Contain("แนะนำ"));
+            Assert.That(AiSettingsPanel.ModelTag(AiProviderType.KkuIntelsphere, "a-new-model", out warning), Is.Empty);
+        }
+
+        [TestCase("muse-wonder-1.0")]
+        [TestCase("muse-spark-1.3")]
+        [TestCase("muse-latest")]
+        [TestCase("gemma-latest")]
+        [TestCase("gemma4-26b")]
+        [TestCase("gemini-latest")]
+        public void ModelsThatAnswerAgainAreOfferedAndAChoiceOfThemIsKept(string id)
+        {
+            Assert.That(AiSettingsPanel.OfferedModels(AiProviderType.KkuIntelsphere, new[] { id }), Is.EqualTo(new[] { id }));
+            Assert.That(AiDialogueGenerator.StartingKkuModel(id, AiDialogueGenerator.DefaultKkuModel), Is.EqualTo(id));
+        }
+
+        [Test]
+        public void TheModelListFollowsTheRankingWhateverOrderTheServiceSendsIt()
+        {
+            List<string> makers = new List<string>();
+            List<string> ids = new List<string>();
+            foreach (KeyValuePair<string, List<string>> group in AiSettingsPanel.GroupByVendor(new[]
+                     { "a-new-model", "deepseek-latest", "deepseek-v4.1-flash-maas", "gemini-latest", "gemma-latest",
+                       "glm-latest", "grok-latest", "muse-latest", "muse-new", "muse-spark-1.3", "muse-wonder-1.0" }))
+            {
+                makers.Add(group.Key);
+                ids.AddRange(group.Value);
+            }
+
+            Assert.That(makers, Is.EqualTo(new[] { "Meta", "Google", "DeepSeek", "xAI", "Z.ai", "อื่นๆ" }));
+            Assert.That(ids, Is.EqualTo(new[]
+            {
+                "muse-wonder-1.0", "muse-spark-1.3", "muse-latest", "muse-new", "gemma-latest", "gemini-latest",
+                "deepseek-v4.1-flash-maas", "deepseek-latest", "grok-latest", "glm-latest", "a-new-model",
+            }));
+        }
+
+        [Test]
+        public void StelleKnowsTheSongButNotItsWordsUntilSheSeesThem()
+        {
+            // PR #9 playtest: asked to sing after the music box played, she
+            // answered nonsense because nothing told her what she knows.
+            State.SetFlag("room03_entered");
+            Assert.That(StelleNotes(), Does.Not.Contain("เนื้อเพลง"));
+
+            State.SetFlag("ghost_lullaby_played");
+            Assert.That(StelleNotes(), Does.Contain("รู้จักเพลงนี้").And.Contain("จำเนื้อร้องไม่ได้").And.Contain("ถ้ามีเนื้อเพลงให้ดู"));
+            Assert.That(StelleNotes(), Does.Not.Contain("หลับเถิดนะ"), "the lost line stays hers to remember");
+
+            State.SetFlag("stelle_sang_verse");
+            Assert.That(StelleNotes(), Does.Contain("หลับเถิดนะ").And.Not.Contain("จำเนื้อร้องไม่ได้"));
+        }
+
+        [TestCase("ร้องเพลงให้ฟังหน่อยได้ไหม")]
+        [TestCase("รู้จักเพลงนี้ไหม")]
+        public void AskingAboutTheSongBringsTheRoomFactsAlong(string message)
+        {
+            State.SetFlag("room03_entered");
+            State.SetFlag("ghost_lullaby_played");
+            string prompt = AiDialogueGenerator.BuildReplyPrompt(
+                "Stelle", "Stelle", "context", message, null, Build("Stelle", "Room03", askedForHint: false));
+            Assert.That(prompt, Does.Contain("[lullaby_nights]").And.Contain("จำเนื้อร้องไม่ได้"));
+        }
+
+        [Test]
+        public void SmallTalkStillCarriesWhatTheNpcKnows()
+        {
+            State.SetFlag("room03_entered");
+            string prompt = AiDialogueGenerator.BuildReplyPrompt(
+                "Stelle", "Stelle", "context", "หนาวไหม", null, Build("Stelle", "Room03", askedForHint: false));
+            Assert.That(prompt, Does.Contain("[parlor_cold]"));
+            Assert.That(prompt, Does.Not.Contain("[key_in_ashes]"));
+        }
+
+        private string StelleNotes()
+        {
+            return string.Join(" ", Build("Stelle", "Room03", askedForHint: false).ActiveNotes);
+        }
+
+        [Test]
         public void KkuModelsAreGroupedByTheirMaker()
         {
-            Assert.That(AiSettingsPanel.VendorOf(AiDialogueGenerator.DefaultKkuModel), Is.EqualTo("OpenAI"));
+            Assert.That(AiSettingsPanel.VendorOf(AiDialogueGenerator.DefaultKkuModel), Is.EqualTo("Meta"));
+            Assert.That(AiSettingsPanel.VendorOf("deepseek-latest"), Is.EqualTo("DeepSeek"));
+            Assert.That(AiSettingsPanel.VendorOf("gpt-5.6-terra"), Is.EqualTo("OpenAI"));
+            Assert.That(AiSettingsPanel.VendorOf("medgemma2-26b"), Is.EqualTo("Google"));
+            Assert.That(AiSettingsPanel.VendorOf("glm-5.2-maas"), Is.EqualTo("Z.ai"));
             Assert.That(AiSettingsPanel.VendorOf("claude-sonnet-5"), Is.EqualTo("Anthropic"));
             Assert.That(AiSettingsPanel.VendorOf("gemini-3.8-flash"), Is.EqualTo("Google"));
             Assert.That(AiSettingsPanel.VendorOf("qwen3.7-max"), Is.EqualTo("Qwen"));
             Assert.That(AiSettingsPanel.VendorOf("12345"), Is.EqualTo("อื่นๆ"));
+        }
+
+        private static GeneratedChatReply Answer(string text, params string[] ids)
+        {
+            return new GeneratedChatReply { reply = text, playerTone = "neutral", referencedFactIds = ids };
+        }
+
+        [TestCase("{fact:alice_memory}", "{fact:alice_memory}")]
+        [TestCase("...ไม่รู้สิ {fact:alice_memory}", "...ไม่รู้สิ\n{fact:alice_memory}")]
+        [TestCase("...ไม่รู้สิ จำได้แค่ว่า {fact:alice_memory}", "...ไม่รู้สิ\n{fact:alice_memory}")]
+        [TestCase("...จำไม่ได้หรอก {fact:alice_memory}", "...จำไม่ได้หรอก\n{fact:alice_memory}")]
+        [TestCase("...ฉันก็ไม่รู้เหมือนกัน ที่นี่ไม่มีหน้าต่าง {fact:alice_memory}", "...ฉันก็ไม่รู้เหมือนกัน\n{fact:alice_memory}")]
+        [TestCase("{fact:alice_memory} นะ", "{fact:alice_memory}")]
+        [TestCase("- \"{fact:alice_memory}\"", "{fact:alice_memory}")]
+        [TestCase("{fact:alice_memory} แล้วเธอล่ะ จำอะไรได้บ้าง", "{fact:alice_memory}\nแล้วเธอล่ะ จำอะไรได้บ้าง")]
+        [TestCase("อย่ามองฉันแบบนั้น {fact:alice_memory}", "อย่ามองฉันแบบนั้น\n{fact:alice_memory}")]
+        public void AFactInsideASentenceIsPutOnItsOwnLine(string said, string shown)
+        {
+            // The playtest: "เธออยู่ที่นี่มากี่วันแล้วเหรอ" got an unrelated stock line.
+            State.SetCurrentScene("Room01");
+            var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "เธออยู่ที่นี่มากี่วันแล้วเหรอ");
+            GeneratedChatReply reply = Answer(said, "alice_memory"), grounded;
+            string reason;
+            Assert.That(NpcReplyPolicy.TryRepair(context, reply, out reason), Is.True, reason);
+            Assert.That(reply.reply, Is.EqualTo(shown));
+            Assert.That(NpcReplyPolicy.TryGroundReply(context, reply, out grounded, out reason), Is.True, reason);
+            Assert.That(grounded.reply, Does.Contain("ความจำสุดท้าย"));
+        }
+
+        [TestCase("ฉันโกหก {fact:door_locked}")]
+        [TestCase("ไม่จริงหรอกที่ {fact:door_locked}")]
+        [TestCase("{fact:door_locked} แต่ก่อนหน้านี้อาจจะเปิดอยู่")]
+        public void WordsThatWouldChangeAFactAreNotShownBesideIt(string said)
+        {
+            State.SetCurrentScene("Room01");
+            GeneratedChatReply reply = Answer(said, "door_locked");
+            string reason;
+            Assert.That(NpcReplyPolicy.TryRepair(Build("Alice", "Room01", false), reply, out reason), Is.True, reason);
+            Assert.That(reply.reply, Is.EqualTo("{fact:door_locked}"));
+        }
+
+        [Test]
+        public void OnlyTheSentenceThatIsNotAllowedIsLeftOut()
+        {
+            State.SetCurrentScene("Room01");
+            GeneratedChatReply reply = Answer("...ฉันก็คิดถึงบ้านเหมือนกัน\nรหัสคือ 4592");
+            string reason;
+            Assert.That(NpcReplyPolicy.TryRepair(Build("Alice", "Room01", false), reply, out reason), Is.True, reason);
+            Assert.That(reply.reply, Is.EqualTo("...ฉันก็คิดถึงบ้านเหมือนกัน"));
+        }
+
+        [TestCase("รหัสคือ 4592")]
+        [TestCase("...\nรหัสคือ 4592")]
+        [TestCase("สี่\nห้า\nเก้า\nสอง")]
+        [TestCase("{fact:drawer_code}")]
+        [TestCase("ฉันจำได้ {fact:drawer_code} นะ")]
+        [TestCase("ฉันมีน้องชายรออยู่ที่บ้าน")]
+        [TestCase("{fact:alice_brother} นะ")]
+        [TestCase("{fact:made_up} นะ")]
+        public void RepairNeverLetsALockedDetailThrough(string said)
+        {
+            State.SetCurrentScene("Room01");
+            GeneratedChatReply reply = Answer(said);
+            string reason;
+            Assert.That(NpcReplyPolicy.TryRepair(Build("Alice", "Room01", false), reply, out reason), Is.False);
+            Assert.That(reason, Is.Not.Empty);
+            Assert.That(reply.reply, Is.EqualTo(said), "an answer that cannot be used is left as it was");
+        }
+
+        // Sena is left out: restating her demand whatever is asked is her character.
+        [TestCase("Alice", "Room01")]
+        [TestCase("Rina", "Room03")]
+        [TestCase("Stelle", "Room03")]
+        public void AQuestionNeverGetsAStockLineThatIgnoresIt(string npc, string room)
+        {
+            State.SetCurrentScene(room);
+            const string question = "เธออยู่ที่นี่มากี่วันแล้วเหรอ";
+            NpcProfileData profile = KnowledgeLibrary.GetNpc(npc);
+            var context = AiDialogueGenerator.BuildKnowledgeContext(npc, question);
+            Assert.That(profile.questionReplies, Does.Contain(NpcOfflineReplies.Build(context, question, State).reply));
+            const string remark = "ห้องนี้เงียบดีนะ";
+            context = AiDialogueGenerator.BuildKnowledgeContext(npc, remark);
+            Assert.That(profile.questionReplies, Does.Not.Contain(NpcOfflineReplies.Build(context, remark, State).reply));
+        }
+
+        [Test]
+        public void EveryoneStartsOnTheDefaultModelOnceAndThenKeepsTheirChoice()
+        {
+            const string normal = AiDialogueGenerator.DefaultKkuModel;
+            Assert.That(AiDialogueGenerator.StartingKkuModel("glm-5.2-maas", ""), Is.EqualTo(normal), "saved before this default");
+            Assert.That(AiDialogueGenerator.StartingKkuModel("glm-5.2-maas", normal), Is.EqualTo("glm-5.2-maas"), "picked since");
+            Assert.That(AiDialogueGenerator.StartingKkuModel("gemini-4-neon", normal), Is.EqualTo(normal), "does not work");
+            Assert.That(AiDialogueGenerator.StartingKkuModel("", normal), Is.EqualTo(normal));
         }
 
         [Test]

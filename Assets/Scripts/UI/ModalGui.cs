@@ -77,9 +77,27 @@ public static class ModalGui
         }
     }
 
+    private static GUIStyle slicedStyle;
+
+    /// <summary>
+    /// Draws a <see cref="Rounded"/> texture 9-sliced over any size: the
+    /// corners keep their radius and only the middle stretches. Stretching
+    /// the small texture whole blew the corners up into blurry circles.
+    /// </summary>
+    public static void DrawPanel(Rect rect, Texture2D rounded)
+    {
+        if (rounded == null || Event.current == null || Event.current.type != EventType.Repaint) return;
+        if (slicedStyle == null) slicedStyle = new GUIStyle();
+        int border = Mathf.Max(1, (rounded.width - 2) / 2);
+        slicedStyle.normal.background = rounded;
+        slicedStyle.border = new RectOffset(border, border, border, border);
+        slicedStyle.Draw(rect, GUIContent.none, false, false, false, false);
+    }
+
     /// <summary>
     /// A rounded rectangle for a 9-sliced style background: set the style's
-    /// border to <c>new RectOffset(radius, radius, radius, radius)</c>.
+    /// border to <c>new RectOffset(radius, radius, radius, radius)</c>, or
+    /// draw it with <see cref="DrawPanel"/>.
     /// </summary>
     public static Texture2D Rounded(Color fill, int radius, Color outline = default(Color), float outlineWidth = 0f)
     {

@@ -25,7 +25,9 @@ namespace MysteryGame.Core
                 !Valid(source.ConversationCounts, e => e != null && Text(e.NpcId) && e.Value >= 0) ||
                 !Valid(source.ConversationLogs, e => e != null && Text(e.NpcId) &&
                     Valid(e.Turns, t => t != null && Text(t.SpeakerId) && Text(t.Text))) ||
-                !Valid(source.Journal, e => e != null && Text(e.Id) && Text(e.Text)))
+                !Valid(source.Journal, e => e != null && Text(e.Id) && Text(e.Text)) ||
+                !Valid(source.Counters, e => e != null && Text(e.Id) && Count(e.Value)) ||
+                HasDuplicateCounter(source.Counters))
                 return false;
 
             try
@@ -47,6 +49,7 @@ namespace MysteryGame.Core
                 copy.ConversationCounts = copy.ConversationCounts ?? new List<RelationshipSnapshot>();
                 copy.ConversationLogs = copy.ConversationLogs ?? new List<ConversationLogSnapshot>();
                 copy.Journal = copy.Journal ?? new List<JournalEntry>();
+                copy.Counters = copy.Counters ?? new List<CounterSnapshot>();
                 foreach (var entry in copy.NpcMemories) entry.Memories = entry.Memories ?? new List<string>();
                 foreach (var entry in copy.ConversationLogs) entry.Turns = entry.Turns ?? new List<ConversationTurn>();
                 result = copy;
@@ -62,6 +65,14 @@ namespace MysteryGame.Core
 
         private static bool Text(string value) { return !string.IsNullOrWhiteSpace(value); }
         private static bool Score(int value) { return value >= 0 && value <= 100; }
+        private static bool Count(int value) { return value >= 0 && value <= GameState.MaxCounterValue; }
+        private static bool HasDuplicateCounter(List<CounterSnapshot> counters)
+        {
+            if (counters == null) return false;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in counters) if (entry != null && !seen.Add(entry.Id)) return true;
+            return false;
+        }
         private static bool Metric(float value)
         { return !float.IsNaN(value) && !float.IsInfinity(value) && value >= 0f && value <= 100f; }
         private static bool StringsValid(List<string> values) { return Valid(values, Text); }

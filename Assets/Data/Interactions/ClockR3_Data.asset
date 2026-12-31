@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   interactionId: "inspect_clock_r3"
   displayName: "นาฬิกาตั้งพื้น (Stopped Clock)"
-  interactionMessage: "นาฬิกาตั้งพื้นหยุดเดินที่ตีสามพอดี เข็มวินาทีสั่นระริกอยู่กับที่ ราวกับพยายามเดินต่อแต่ไปไม่ได้\nลูกตุ้มแขวนนิ่ง ไม่มีเสียงติ๊กต็อกเลยสักนิด"
+  interactionMessage: "นาฬิกาตั้งพื้นหยุดเดินที่[[ตีสามพอดี]] เข็มวินาทีสั่นระริกอยู่กับที่ ราวกับพยายามเดินต่อแต่ไปไม่ได้\nลูกตุ้มแขวนนิ่ง ไม่มีเสียงติ๊กต็อกเลยสักนิด"
   failureMessage: "ตอนนี้ฉันยังทำสิ่งนี้ไม่ได้..."
   repeatable: 1
   alreadyCompletedMessage: ""

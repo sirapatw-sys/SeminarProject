@@ -134,7 +134,7 @@ namespace MysteryGame.Companions
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         public static void ScopeActions(NpcKnowledgeContext context, string message)
         {
-            if (context.PlayerAskedForHint) { context.CompanionActions.Clear(); return; }
+            if (context.AskedAboutPuzzle) { context.CompanionActions.Clear(); return; }
             if (context.Room == null) return;
             string text = Normalize(message, context.Room.companionScenario);
             var named = Named(text, RoomWorldRegistry.Available(context.Room.roomId, GameState.Instance));

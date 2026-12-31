@@ -15,6 +15,7 @@ public class NPCInteraction : MonoBehaviour, IFocusable
         eventController = GetComponent<NpcEventController>();
         talkArea = GetComponent<Collider2D>();
         NpcStartleReaction.AttachIfWanted(gameObject, dialogueData != null ? dialogueData.speakerId : null);
+        NpcExpressionController.Attach(gameObject, NpcId);
     }
 
     private string Prompt

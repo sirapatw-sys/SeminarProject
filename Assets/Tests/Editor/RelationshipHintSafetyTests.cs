@@ -39,24 +39,97 @@ namespace MysteryGame.Tests
         [TestCase("ควรเริ่มสำรวจตรงไหน")]
         [TestCase("กุญแจอยู่ที่ไหน")]
         [TestCase("ควรใช้กุญแจนี้กับอะไร")]
+        [TestCase("อลิซ ทำยังไงดี")]
+        [TestCase("อลิซทำไงดี")]
+        [TestCase("Alice, ทำยังไงดี")]
+        [TestCase("ทำยังไงดีล่ะ อลิซ")]
+        [TestCase("นี่อลิซ เราควรทำอะไรดี")]
+        [TestCase("อลิซ ช่วยหน่อยสิ ทำอะไรก่อนดี")]
+        [TestCase("ทำอะไรก่อนดี")]
+        [TestCase("ตื่นมาก็อยู่ที่นี่แล้ว เริ่มจากตรงไหนก่อนดี")]
+        [TestCase("เอาไงดี")]
+        [TestCase("อลิซ เธอว่าเราควรทำอะไรดี")]
+        [TestCase("ช่วยคิดหน่อย ทำยังไงดี")]
+        [TestCase("เราต้องทำอะไรกันแน่")]
+        [TestCase("มีทางออกไหม")]
+        [TestCase("เริ่มจากตรงไหนดี")]
+        [TestCase("เราทำอะไรได้บ้าง")]
+        [TestCase("เราจะออกไปจากที่นี่ยังไง")]
+        [TestCase("ทำยังไงถึงจะออกไปได้")]
+        [TestCase("Alice, what should we do first?")]
+        [TestCase("How do we get out of here?")]
         [TestCase("How do I open the door?")]
         [TestCase("What opens the door?")]
         [TestCase("Where is the key?")]
         [TestCase("Could you open this drawer?")]
         [TestCase("Where should we start exploring?")]
-        public void IndirectGameplayQuestionsUseTheSameLowRelationshipHint(string message)
+        public void IndirectGameplayQuestionsAreAnsweredAsTalkWithoutAHint(string message)
         {
             var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
-            Assert.That(context.PlayerAskedForHint, Is.True, message);
-            Assert.That(context.AllowedHintLevel, Is.EqualTo(HintLevel.Vague));
-            Assert.That(NpcReplyPolicy.HintReply(context).reply, Is.EqualTo(context.CurrentStep.vagueHint));
-            Assert.That(context.CurrentStep.stepId, Is.EqualTo("inspect_painting"));
+            Assert.That(context.AskedAboutPuzzle, Is.True, message);
+            Assert.That(context.PlayerAskedForHint, Is.False, message);
+            Assert.That(context.AllowedHintLevel, Is.EqualTo(HintLevel.None));
+            Assert.That(context.DeterministicHint, Is.Empty);
+            Assert.That(NpcReplyPolicy.HintReply(context), Is.Null);
+            string prompt = AiDialogueGenerator.BuildReplyPrompt("Alice", "Alice", "", message, null, context);
+            Assert.That(prompt, Does.Contain(NpcKnowledgeContext.PuzzleTalkRule));
+            foreach (PuzzleStep step in context.Room.steps)
+                foreach (string hint in new[] { step.nudgeHint, step.vagueHint, step.normalHint, step.explicitHint })
+                    if (!string.IsNullOrWhiteSpace(hint)) Assert.That(prompt, Does.Not.Contain(hint), step.stepId);
+        }
+
+        [TestCase("ลองสังเกตผนังห้องดูดีๆ สิ มีอะไรแปลกตาไหม")]
+        [TestCase("ลองสำรวจรอบๆ ดูก่อนสิ")]
+        [TestCase("ไปมองหาอะไรแถวโต๊ะดูไหม")]
+        [TestCase("ลองดูรอบๆ ห้องสิ")]
+        public void ATypedQuestionCannotBeAnsweredByPointingThePlayerSomewhere(string text)
+        {
+            var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "อลิซ ประตูนั้น จะเปิดได้ยังไง");
+            GeneratedChatReply grounded; string reason;
+            Assert.That(NpcReplyPolicy.TryGroundReply(context, new GeneratedChatReply
+            { reply = text, referencedFactIds = Array.Empty<string>() }, out grounded, out reason), Is.False, text);
+
+            // The rest of the answer is kept; only the pointing is dropped.
+            var mixed = new GeneratedChatReply { reply = "...ฉันก็ไม่รู้เหมือนกัน\n" + text, referencedFactIds = Array.Empty<string>() };
+            Assert.That(NpcReplyPolicy.TryRepair(context, mixed, out reason), Is.True, reason);
+            Assert.That(mixed.reply, Is.EqualTo("...ฉันก็ไม่รู้เหมือนกัน"));
+        }
+
+        [TestCase("อลิซ ทำยังไงดี", true)]
+        [TestCase("อลิซ วันนี้อากาศเป็นยังไง", false)]
+        public void TheShortPromptSaysWhatThePlayerIsAsking(string message, bool aboutPuzzle)
+        {
+            var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
+            string prompt = AiDialogueGenerator.BuildReplyPrompt("Alice", "Alice", "", message, null, context);
+            Assert.That(prompt.Contains(NpcKnowledgeContext.PuzzleTalkRule), Is.EqualTo(aboutPuzzle));
+            Assert.That(prompt.Contains("ข้อความนี้เป็นบทคุยทั่วไป"), Is.EqualTo(!aboutPuzzle));
+        }
+
+        [Test]
+        public void AHintPlaceholderNeverReachesTheScreenInOrdinaryTalk()
+        {
+            var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "ช่วยใบ้หน่อย");
+            GeneratedChatReply grounded; string reason;
+            Assert.That(NpcReplyPolicy.TryGroundReply(context, new GeneratedChatReply
+            { reply = "ฉันรู้แค่นี้ {hint}", referencedFactIds = Array.Empty<string>() }, out grounded, out reason), Is.False);
         }
 
         [TestCase("เธอคิดถึงบ้านไหม")]
         [TestCase("เธอเปิดใจยังไง")]
         [TestCase("เธอรู้สึกอย่างไร")]
         [TestCase("เธอชอบทำอะไร")]
+        [TestCase("อลิซ ทำอะไรอยู่")]
+        [TestCase("อลิซ เธอทำอะไรก่อนมาที่นี่")]
+        [TestCase("เธอทำอะไรได้บ้าง")]
+        [TestCase("ดูออกได้ยังไง")]
+        [TestCase("เธอจะทำอะไรถ้าได้ออกไป")]
+        [TestCase("เราทำอะไรผิด")]
+        [TestCase("ผมเข้าใจแล้วว่าต้องทำยังไง")]
+        [TestCase("เธอช่วยผมได้มากเลยจริงๆ")]
+        [TestCase("อลิซ ขอบใจนะที่ช่วยผมคิดเรื่องรหัส")]
+        [TestCase("อลิซ ฉันเครียด ทำยังไงดีให้หายกลัว")]
+        [TestCase("อลิซเป็นคนยังไง")]
+        [TestCase("อลิซ")]
         [TestCase("เราอยากช่วยเธอ")]
         [TestCase("เราอยากช่วยเธอหากุญแจ")]
         [TestCase("ประตูนี้ทำให้เธอกลัวไหม")]
@@ -66,7 +139,7 @@ namespace MysteryGame.Tests
         public void SocialQuestionsAndUnaskedOffersDoNotBecomeHints(string message)
         {
             var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
-            Assert.That(context.PlayerAskedForHint, Is.False, message);
+            Assert.That(context.AskedAboutPuzzle, Is.False, message);
             Assert.That(NpcReplyPolicy.HintReply(context), Is.Null);
         }
 
@@ -76,10 +149,10 @@ namespace MysteryGame.Tests
         [TestCase(69, HintLevel.Normal)]
         [TestCase(70, HintLevel.Explicit)]
         [TestCase(100, HintLevel.Explicit)]
-        public void IndirectRequestsPreserveConfiguredRelationshipBoundaries(int score, HintLevel level)
+        public void HintRequestsPreserveConfiguredRelationshipBoundaries(int score, HintLevel level)
         {
             State.SetRelationship("Alice", score);
-            var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "ประตูนี้เปิดยังไง");
+            var context = Build("Alice", "Room01");
             Assert.That(context.AllowedHintLevel, Is.EqualTo(level));
             Assert.That(NpcReplyPolicy.HintReply(context).reply, Is.EqualTo(context.CurrentStep.HintFor(level)));
         }
@@ -90,7 +163,7 @@ namespace MysteryGame.Tests
             State.SetFlag("inspected_painting"); State.SetFlag("found_note");
             foreach (string message in new[] { "ช่วยใบ้หน่อย", "เปิดลิ้นชักอย่างไร", "เปิดลิ้นชักอย่างไร" })
             {
-                var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", message);
+                var context = Build("Alice", "Room01");
                 var reply = NpcReplyPolicy.HintReply(context);
                 Assert.That(context.CurrentStep.stepId, Is.EqualTo("open_drawer"));
                 Assert.That(reply.reply, Is.EqualTo(context.CurrentStep.vagueHint));
@@ -213,19 +286,18 @@ namespace MysteryGame.Tests
                 room.steps.Add(new PuzzleStep { stepId = "inspect_lever", vagueHint = "ลองสังเกตสิ่งรอบตัวก่อน" });
                 KnowledgeLibrary.Register(room); State.SetCurrentScene(room.roomId);
                 var context = AiDialogueGenerator.BuildKnowledgeContext("Alice", "คันโยกนี้ใช้อย่างไร");
-                Assert.That(context.PlayerAskedForHint, Is.True);
-                Assert.That(NpcReplyPolicy.HintReply(context).reply, Is.EqualTo(room.steps[0].vagueHint));
-                Assert.That(AiDialogueGenerator.BuildKnowledgeContext("Alice", "ฉันรู้สึกกลัวคันโยกนี้").PlayerAskedForHint, Is.False);
+                Assert.That(context.AskedAboutPuzzle, Is.True);
+                Assert.That(NpcReplyPolicy.HintReply(Build("Alice", room.roomId)).reply, Is.EqualTo(room.steps[0].vagueHint));
+                Assert.That(AiDialogueGenerator.BuildKnowledgeContext("Alice", "ฉันรู้สึกกลัวคันโยกนี้").AskedAboutPuzzle, Is.False);
             }
             finally { UnityEngine.Object.DestroyImmediate(room); KnowledgeLibrary.ClearCache(); }
         }
 
         [Test]
-        public void IndirectHintsStillRespectAnNpcWhoNeverGivesHints()
+        public void HintRequestsStillRespectAnNpcWhoNeverGivesHints()
         {
             State.SetCurrentScene("Room02"); State.SetRelationship("Sena", 100);
-            var context = AiDialogueGenerator.BuildKnowledgeContext("Sena", "ประตูนี้เปิดยังไง");
-            Assert.That(context.PlayerAskedForHint, Is.True);
+            var context = Build("Sena", "Room02");
             Assert.That(context.AllowedHintLevel, Is.EqualTo(HintLevel.None));
             Assert.That(NpcReplyPolicy.HintReply(context).reply, Is.EqualTo(context.Npc.refuseHintLine));
         }

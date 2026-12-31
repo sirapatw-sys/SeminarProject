@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -30,7 +31,7 @@ public partial class AiSettingsPanel : MonoBehaviour
     private static int closedOnFrame = -1;
 
     private const float PanelMagnify = 1.25f;
-    private const float PanelWidth = 760f;
+    private const float PanelWidth = 960f;
     private const float PanelHeight = 720f;
     private const float Padding = 28f;
     private const string OfflineNotice = "รุ่นนี้เป็นเดโมออฟไลน์ — ใช้รุ่น AI เพื่อเชื่อมต่อผู้ให้บริการ";
@@ -39,47 +40,59 @@ public partial class AiSettingsPanel : MonoBehaviour
         { "OpenAI", "KKU IntelSphere", "Google Gemini", "กำหนดเอง" };
 
     /// <summary>
-    /// What KKU IntelSphere listed when this was written. "โหลดรายชื่อล่าสุด"
-    /// in the model list replaces it with what the service offers today.
+    /// KKU IntelSphere models the game offers, best first: smartness, then
+    /// speed, from 10 questions through the game's own prompts (2026-12-29).
+    /// Models slower than the game waits (20 s) come last however smart they
+    /// are. "โหลดรายชื่อล่าสุด" replaces the list with what the service offers
+    /// today, minus the ones that do not work.
     /// </summary>
     private static readonly string[] KnownKkuModels =
     {
-        "gpt-5.6-terra", "gpt-5.6-luna",
-        "claude-sonnet-5",
-        "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite",
-        "qwen3.7-max", "qwen3.7-plus", "qwen3.6-flash",
-        "deepseek-v4-pro", "deepseek-v4-flash",
-        "llama-4-maverick", "llama-4-scout",
-        "mistral-large-2512", "mistral-medium-3", "mistral-small-2603",
-        "kimi-k3", "minimax-m3", "grok-4.5",
-        "nova-pro-v1", "nova-2-lite-v1",
+        "muse-wonder-1.0", "muse-spark-1.3", "muse-latest",
+        "gemma-latest", "gemma4-26b",
+        "deepseek-v4.1-flash-maas", "deepseek-latest",
+        "muse-ember-1.0", "gemma4-12b", "gemma4-e4b",
+        "gemini-latest", "gemini-3.8-flash",
+        "grok-latest", "glm-5.2-maas", "grok-4.7", "glm-latest",
+    };
+
+    private static readonly Dictionary<string, string> KkuModelNotes = new Dictionary<string, string>
+    {
+        { "muse-wonder-1.0", "ฉลาดที่สุด | ตอบไวมาก" },
+        { "muse-spark-1.3", "ฉลาดที่สุด | ตอบไวมาก" },
+        { "muse-latest", "ฉลาดมาก | ตอบไวมาก" },
+        { "gemma-latest", "ฉลาดมาก | ตอบไวมาก" },
+        { "gemma4-26b", "ฉลาดมาก | ตอบไวมาก" },
+        { "deepseek-v4.1-flash-maas", "เกือบฉลาด | ตอบไวมาก" },
+        { "deepseek-latest", "เกือบฉลาด | ตอบไวมาก" },
+        { "muse-ember-1.0", "เกือบฉลาด | ตอบไวที่สุด" },
+        { "gemma4-12b", "เกือบฉลาด | ตอบไว" },
+        { "gemma4-e4b", "เฉยๆ | ตอบไวมาก" },
+        { "gemini-latest", "ฉลาดมาก | ตอบช้า" },
+        { "gemini-3.8-flash", "ฉลาดมาก | ตอบช้า" },
+        { "grok-latest", "ฉลาดที่สุด | ตอบช้ามาก" },
+        { "glm-5.2-maas", "ฉลาดมาก | ตอบช้า" },
+        { "grok-4.7", "ฉลาดมาก | ตอบช้ามาก" },
+        { "glm-latest", "ฉลาดมาก | ตอบช้ามาก" },
     };
 
     /// <summary>
-    /// How each KKU model did with the game's own reply prompt (3 test
-    /// messages each, 2026-09-26): slow ones pass the 20 s wait and fall back
-    /// to written lines, and some answer in prose instead of the JSON the
-    /// game reads. Models not listed here were not tested.
+    /// Shown as a warning. KKU no longer lists Hydrogen (checked 2026-12-29),
+    /// so it only appears if the service brings it back.
     /// </summary>
     private static readonly Dictionary<string, string> KkuModelWarnings = new Dictionary<string, string>
     {
-        { "qwen3.7-max", "ช้า (~23 วิ) เกินเวลารอบ่อย" },
-        { "qwen3.7-plus", "ช้า (~26 วิ) เกินเวลารอบ่อย" },
-        { "qwen3.6-flash", "ค่อนข้างช้า (~16 วิ)" },
-        { "kimi-k3", "ช้า (~28 วิ) เกินเวลารอบ่อย" },
-        { "deepseek-v4-pro", "ตอบผิดรูปแบบบ่อย" },
-        { "deepseek-v4-flash", "ตอบผิดรูปแบบบ่อย" },
-        { "llama-4-maverick", "ตอบผิดรูปแบบบ่อย" },
-        { "llama-4-scout", "ตอบผิดรูปแบบบ่อย" },
-        { "mistral-large-2512", "ไม่ตอบกลับ" },
-        { "mistral-small-2603", "ตอบผิดรูปแบบบ่อย" },
-        { "minimax-m3", "ตอบผิดรูปแบบบางครั้ง" },
+        { "gemini-4-hydrogen", "มักขึ้นว่าส่งคำขอถี่เกินไป" },
     };
 
-    private static readonly HashSet<string> KkuModelsThatWorkWell = new HashSet<string>
+    private static readonly Dictionary<string, string> RecommendedKkuModels = new Dictionary<string, string>
     {
-        "gpt-5.6-terra", "gpt-5.6-luna", "claude-sonnet-5", "gemini-3.8-flash", "gemini-3.7-flash",
-        "gemini-3.5-flash-lite", "mistral-medium-3", "grok-4.5", "nova-pro-v1", "nova-2-lite-v1",
+        { "muse-wonder-1.0", "แนะนำมาก" },
+        { "muse-spark-1.3", "แนะนำมาก" },
+        { "muse-latest", "แนะนำ" },
+        { "gemma-latest", "แนะนำ" },
+        { "gemma4-26b", "แนะนำ" },
+        { "deepseek-v4.1-flash-maas", "แนะนำ" },
     };
 
     private static readonly string[] OpenAiModels =
@@ -573,8 +586,8 @@ public partial class AiSettingsPanel : MonoBehaviour
         GUILayout.EndScrollView();
     }
 
-    /// <summary>The note beside a model in the list: default, tested fine, or a warning.</summary>
-    private static string ModelTag(AiProviderType provider, string id, out bool warning)
+    /// <summary>The note beside a model in the list: default, recommended, how it did, or a warning.</summary>
+    public static string ModelTag(AiProviderType provider, string id, out bool warning)
     {
         warning = false;
         if (provider != AiProviderType.KkuIntelsphere)
@@ -589,12 +602,18 @@ public partial class AiSettingsPanel : MonoBehaviour
             return note;
         }
 
-        if (id == AiDialogueGenerator.DefaultKkuModel)
-        {
-            return "ค่าเริ่มต้น • แนะนำ";
-        }
+        List<string> parts = new List<string>();
+        if (id == AiDialogueGenerator.DefaultKkuModel) parts.Add("ค่าเริ่มต้น");
+        if (RecommendedKkuModels.TryGetValue(id, out note)) parts.Add(note);
+        if (KkuModelNotes.TryGetValue(id, out note)) parts.Add(note);
+        return string.Join("  •  ", parts);
+    }
 
-        return KkuModelsThatWorkWell.Contains(id) ? "แนะนำ" : string.Empty;
+    /// <summary>A provider's model list without the KKU models that do not work in the game.</summary>
+    public static string[] OfferedModels(AiProviderType provider, string[] models)
+    {
+        if (models == null || provider != AiProviderType.KkuIntelsphere) return models;
+        return System.Array.FindAll(models, id => !AiDialogueGenerator.IsUnusableKkuModel(id));
     }
 
     private void Section(string text)
@@ -614,7 +633,7 @@ public partial class AiSettingsPanel : MonoBehaviour
         switch (provider)
         {
             case AiProviderType.KkuIntelsphere:
-                return "ค่าเริ่มต้น " + AiDialogueGenerator.DefaultKkuModel + "  •  โควตา KKU นับแยกต่อโมเดล";
+                return "ค่าเริ่มต้น " + AiDialogueGenerator.DefaultKkuModel + "  •  โควตา KKU นับแยกตามกลุ่มโมเดล (muse ใช้ร่วมกัน ราว 80 ข้อความต่อวัน)";
             case AiProviderType.Gemini:
                 return "ใช้ key จาก Google AI Studio ได้ (รวมถึง key แบบใหม่ที่ขึ้นต้นด้วย AQ)";
             case AiProviderType.OpenAiResponses:
@@ -671,11 +690,21 @@ public partial class AiSettingsPanel : MonoBehaviour
         return list;
     }
 
-    /// <summary>Groups ids by maker; the default model's maker comes first.</summary>
-    private static List<KeyValuePair<string, List<string>>> GroupByVendor(IEnumerable<string> ids)
+    /// <summary>Place in <see cref="KnownKkuModels"/>; models the game does not know come last.</summary>
+    private static int ModelRank(string id)
+    {
+        int rank = System.Array.IndexOf(KnownKkuModels, id);
+        return rank < 0 ? int.MaxValue : rank;
+    }
+
+    /// <summary>
+    /// Groups ids by maker. The default model's maker comes first, then the
+    /// makers and their models follow the game's ranking.
+    /// </summary>
+    public static List<KeyValuePair<string, List<string>>> GroupByVendor(IEnumerable<string> ids)
     {
         Dictionary<string, List<string>> groups = new Dictionary<string, List<string>>();
-        foreach (string id in ids)
+        foreach (string id in ids.OrderBy(ModelRank))
         {
             string vendor = VendorOf(id);
             if (!groups.ContainsKey(vendor))
@@ -692,6 +721,8 @@ public partial class AiSettingsPanel : MonoBehaviour
             if (a.Key == b.Key) return 0;
             if (a.Key == first) return -1;
             if (b.Key == first) return 1;
+            int byRank = ModelRank(a.Value[0]).CompareTo(ModelRank(b.Value[0]));
+            if (byRank != 0) return byRank;
             if (a.Key == "อื่นๆ") return 1;
             if (b.Key == "อื่นๆ") return -1;
             return string.Compare(a.Key, b.Key, System.StringComparison.OrdinalIgnoreCase);
@@ -704,16 +735,17 @@ public partial class AiSettingsPanel : MonoBehaviour
         string id = (modelId ?? string.Empty).Trim().ToLowerInvariant();
         if (id.StartsWith("gpt") || id.StartsWith("o3") || id.StartsWith("o4")) return "OpenAI";
         if (id.StartsWith("claude")) return "Anthropic";
-        if (id.StartsWith("gemini") || id.StartsWith("gemma")) return "Google";
+        if (id.StartsWith("gemini") || id.StartsWith("gemma") || id.StartsWith("medgemma")) return "Google";
         if (id.StartsWith("qwen")) return "Qwen";
         if (id.StartsWith("deepseek")) return "DeepSeek";
-        if (id.StartsWith("llama")) return "Meta";
+        if (id.StartsWith("llama") || id.StartsWith("muse")) return "Meta";
         if (id.StartsWith("mistral")) return "Mistral";
         if (id.StartsWith("kimi")) return "Moonshot";
         if (id.StartsWith("minimax")) return "MiniMax";
         if (id.StartsWith("grok")) return "xAI";
         if (id.StartsWith("nova")) return "Amazon";
         if (id.StartsWith("typhoon")) return "SCB 10X";
+        if (id.StartsWith("glm")) return "Z.ai";
         return "อื่นๆ";
     }
 
@@ -866,6 +898,9 @@ public partial class AiSettingsPanel : MonoBehaviour
         { SetStatus("การตั้งค่าเปลี่ยนแล้ว — กรุณาโหลดรายชื่อโมเดลใหม่", Tone.Warn); return; }
         if (models == null || models.Length == 0)
         { SetStatus("โหลดรายชื่อโมเดลไม่สำเร็จ: " + error, Tone.Bad); return; }
+        models = OfferedModels((AiProviderType)requestedProvider, models);
+        if (models.Length == 0)
+        { SetStatus("ผู้ให้บริการไม่มีโมเดลที่ใช้กับเกมนี้ได้ในตอนนี้", Tone.Bad); return; }
         fetchedModels = models;
         SetStatus("พบโมเดลที่ใช้ได้ " + models.Length + " รายการ", Tone.Good);
     }

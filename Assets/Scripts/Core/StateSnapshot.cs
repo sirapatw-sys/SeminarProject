@@ -68,6 +68,13 @@ namespace MysteryGame.Core
         // =====================================================
 
         public List<JournalEntry> Journal = new List<JournalEntry>();
+
+        // =====================================================
+        // Counters: failed attempts, hint tiers bought, tokens, loops.
+        // Missing in saves from before counters, which load as empty.
+        // =====================================================
+
+        public List<CounterSnapshot> Counters = new List<CounterSnapshot>();
     }
 
     /// <summary>
@@ -135,6 +142,13 @@ namespace MysteryGame.Core
     {
         public string FirstNpcId;
         public string SecondNpcId;
+        public int Value;
+    }
+
+    [Serializable]
+    public class CounterSnapshot
+    {
+        public string Id;
         public int Value;
     }
 }

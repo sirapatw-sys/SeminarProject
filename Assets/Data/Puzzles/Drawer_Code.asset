@@ -26,4 +26,9 @@ MonoBehaviour:
     amount: 0
   successActions: []
   solvedFlag: drawer_opened
-  failureMessage: "\u0E04\u0E33\u0E15\u0E2D\u0E1A\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E15\u0E49\u0E2D\u0E07\u0E04\u0E48\u0E30"
+  failureMessage: "ลิ้นชักไม่ขยับ รหัสยังไม่ถูก"
+  missHints:
+  - afterMisses: 2
+    text: "ตัวเลขบนโน้ตไม่ได้บอกลำดับ... ลองเอาขอบกระดาษไปส่องกับแสงโคมไฟบนโต๊ะดู"
+  - afterMisses: 4
+    text: "ลูกศรบนขอบกระดาษชี้จากขวาไปซ้าย ลองอ่านตัวเลขตามทางที่ลูกศรชี้"
