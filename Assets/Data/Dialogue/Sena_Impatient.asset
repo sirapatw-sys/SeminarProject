@@ -24,7 +24,7 @@ MonoBehaviour:
   returnLines: []
   choices:
   - optionText: "ขอเวลาอีกนิด"
-    responseText: "หึ เวลาของมนุษย์ช่างสั้นนัก จงใช้มันให้คุ้มเถิด"
+    responseText: "หึ ขอสิ่งที่ข้ามิได้หวงฤๅ จงเอาไปเถิด แล้วใช้ตาของเจ้าให้คุ้มเสียด้วย"
     actions:
     - type: 4
       targetId: "Sena"

@@ -74,7 +74,7 @@ namespace MysteryGame.Story
         public List<ActionCommand> actions = new List<ActionCommand>();
         [Tooltip("Scripted scene played for this ending (speaker Lily needs no NPC profile).")]
         public DialogueData scene;
-        [Tooltip("The night starts over: counts a loop, writes the handwritten note, clears the answers.")]
+        [Tooltip("The night starts over: counts a loop, writes the handwritten note, clears the wrong answers.")]
         public bool loopsBack;
         public bool endsGame;
 

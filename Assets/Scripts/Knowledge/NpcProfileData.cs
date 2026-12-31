@@ -267,6 +267,30 @@ namespace MysteryGame.Knowledge
             }
         }
         [TextArea(2, 5)] public string speechStyle;
+
+        [Tooltip("Optional. Angles this NPC's attitude can take; the AI is shown one per reply, in turn. " +
+                 "Listing them in the persona instead makes the AI repeat the first one.")]
+        [TextArea(1, 2)] public List<string> talkAngles = new List<string>();
+
+        /// <summary>The angle for this NPC's next reply, or empty when none are authored.</summary>
+        public string TalkAngleFor(GameState state)
+        {
+            if (talkAngles == null || talkAngles.Count == 0) return string.Empty;
+            int turn = state != null ? state.GetCounter(CounterIds.TalkAngle(npcId)) : 0;
+            return talkAngles[Mathf.Max(0, turn - 1) % talkAngles.Count] ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Call once the NPC has spoken. Starts at a random angle, then takes
+        /// the next one each time, so all of them pass before any comes back.
+        /// </summary>
+        public void AdvanceTalkAngle(GameState state)
+        {
+            if (state == null || talkAngles == null || talkAngles.Count == 0) return;
+            string id = CounterIds.TalkAngle(npcId);
+            int turn = state.GetCounter(id);
+            state.SetCounter(id, turn == 0 ? new System.Random().Next(1, talkAngles.Count + 1) : turn % talkAngles.Count + 1);
+        }
         [TextArea(2, 4)] public string personalGoal;
 
         [Header("Presentation")]

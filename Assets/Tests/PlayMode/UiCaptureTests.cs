@@ -218,6 +218,17 @@ public class UiCaptureTests
         var board = Load<MysteryGame.Story.DeductionData>("Assets/Data/Story/Room04_Truth.asset");
         State.SetFlag(MysteryGame.Story.DeductionEngine.WrongLastNightFlag(board, "q2"));
         State.SetFlag(MysteryGame.Story.DeductionEngine.WrongLastNightFlag(board, "q4"));
+        foreach (string flag in new[] { "compared_handwriting", "counted_tally", "inspected_wall_clock", "inspected_clock_r3", "inspected_family_photo",
+                                        "read_ledger", "lullaby_finished", "pocket_watch_running", "sena_passed", "inspected_chest_r2" })
+            State.SetFlag(flag);
+        foreach (string q in new[] { "q1", "q3" })
+        {
+            var right = board.FindQuestion(q).options.Find(o => o.correct);
+            State.SetFlag(MysteryGame.Story.DeductionEngine.AnsweredFlag(board, q));
+            State.SetFlag(MysteryGame.Story.DeductionEngine.CorrectFlag(board, q));
+            State.SetFlag(MysteryGame.Story.DeductionEngine.ChoseFlag(board, q, right.optionId));
+            State.SetFlag(MysteryGame.Story.DeductionEngine.ConfirmedRightFlag(board, q));
+        }
         MysteryGame.Story.DeductionBoardUI.Show(board, null);
         yield return Shot("9_room04_board_wrong_marks");
         MysteryGame.Story.DeductionBoardUI.Close();

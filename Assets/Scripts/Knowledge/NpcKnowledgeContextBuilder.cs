@@ -255,6 +255,7 @@ namespace MysteryGame.Knowledge
             NpcProfileData npc = context.Npc;
             if (npc != null)
             {
+                context.TalkAngle = npc.TalkAngleFor(state);
                 npc.SplitPersonalFacts(
                     state, context.ShareablePersonalFacts, context.LockedSecrets);
 

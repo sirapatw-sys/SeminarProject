@@ -18,6 +18,12 @@ namespace MysteryGame.Core
             return "attempts." + interactionId;
         }
 
+        /// <summary>Which of an NPC's talk angles its next reply uses, counted from one.</summary>
+        public static string TalkAngle(string npcId)
+        {
+            return "talk_angle." + npcId;
+        }
+
         /// <summary>
         /// The highest tier already given for a step, plus one (0 = never).
         /// Stored plus one so tier 0 (a nudge) is distinguishable from never.

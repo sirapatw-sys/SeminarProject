@@ -37,6 +37,46 @@ namespace MysteryGame.Tests
             }
         }
 
+        // -------------------------------------------------------- talk angles
+
+        [Test]
+        public void SenaShowsADifferentAngleInEveryReplyUntilAllAreUsed()
+        {
+            // Playtest: with the angles listed in her style she only ever used
+            // the first one (how short human lives are).
+            var sena = KnowledgeLibrary.GetNpc("Sena");
+            Assert.That(sena.talkAngles.Count, Is.GreaterThanOrEqualTo(15));
+            Assert.That(sena.talkAngles, Is.Unique);
+            foreach (string angle in sena.talkAngles)
+                foreach (string lifespan in new[] { "อายุ", "ชีวิต", "ฤดู", "ความตาย", "เวลา" })
+                    Assert.That(angle, Does.Not.Contain(lifespan));
+
+            State.SetCurrentScene("Room02");
+            sena.AdvanceTalkAngle(State);
+            var seen = new List<string>();
+            for (int reply = 0; reply < sena.talkAngles.Count; reply++)
+            {
+                var context = NpcKnowledgeContextBuilder.Build("Sena", "Room02", State, false);
+                string prompt = AiDialogueGenerator.BuildReplyPrompt("Sena", "เซนะ", "", "เธอเป็นใคร", null, context);
+                var shown = sena.talkAngles.FindAll(angle => prompt.Contains(angle));
+                Assert.That(shown.Count, Is.EqualTo(1), "the AI is shown one angle, not the list");
+                seen.Add(shown[0]);
+                sena.AdvanceTalkAngle(State);
+            }
+            Assert.That(seen, Is.Unique, "no angle comes back before the others were used");
+        }
+
+        [Test]
+        public void AnNpcWithoutAnglesGetsNoAngleSection()
+        {
+            var alice = KnowledgeLibrary.GetNpc("Alice");
+            alice.AdvanceTalkAngle(State);
+            Assert.That(alice.TalkAngleFor(State), Is.Empty);
+            Assert.That(State.GetCounter(CounterIds.TalkAngle("Alice")), Is.Zero);
+            Assert.That(NpcKnowledgeContextBuilder.Build("Alice", "Room01", State, false).ToCharacterSection(),
+                Does.Not.Contain("แง่มุมสำหรับคำตอบนี้"));
+        }
+
         // ------------------------------------------------------------ history
 
         [Test]

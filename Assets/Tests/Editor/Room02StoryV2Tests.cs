@@ -112,13 +112,16 @@ namespace MysteryGame.Tests
             Assert.That(Run("ClockworkWall"), Is.True);
             Assert.That(Load("ClockworkSet").inputPuzzle.question, Does.Contain("ห้องแรก"),
                 "the keypad points back to the stopped clock");
+            // "What has not come yet" alone could be any later time: both the
+            // plaque and the keypad say it is the very next minute.
+            Assert.That(Load("ClockworkSet").inputPuzzle.question, Does.Contain("หนึ่งนาทีถัดจาก"));
+            Assert.That(Load("ClockworkWall").interactionMessage, Does.Contain("นาทีถัดไป"));
             string response;
-            Assert.That(system.TryExecute(Load("ClockworkSet"), out response, "1200"), Is.False);
-            Assert.That(response, Is.EqualTo(Load("ClockworkSet").inputPuzzle.failureMessage));
             Assert.That(system.TryExecute(Load("ClockworkSet"), out response, "0300"), Is.False);
-            Assert.That(response, Does.Contain("03:00"));
-            Assert.That(response, Does.Not.Contain("0301"));
-            system.TryExecute(Load("ClockworkSet"), out response, "0259");
+            Assert.That(response, Does.Contain("03:00"), "the first miss reminds the player of the Room01 clock");
+            Assert.That(response, Does.Not.Contain("0301").And.Not.Contain("หนึ่งนาทีหลังตีสาม"));
+            Assert.That(system.TryExecute(Load("ClockworkSet"), out response, "0259"), Is.False);
+            Assert.That(response, Does.Not.Contain("หนึ่งนาทีหลังตีสาม"));
             Assert.That(system.TryExecute(Load("ClockworkSet"), out response, "0302"), Is.False);
             Assert.That(response, Does.Contain("หนึ่งนาทีหลังตีสาม"));
             Assert.That(Run("ClockworkSet", "0301"), Is.True);
@@ -136,6 +139,19 @@ namespace MysteryGame.Tests
             Assert.That(context.HintReasons, Does.Contain("evidence_ready"));
             Assert.That(context.DeterministicHint, Does.Contain("ตีสาม"));
             Assert.That(context.DeterministicHint, Does.Not.Contain("0301"));
+        }
+
+        [Test]
+        public void TheHintBeforeTheSolutionSaysNextMinuteWithoutTheCode()
+        {
+            State.SetRelationship("Alice", 100);
+            State.SetFlag("inspected_wall_clock");
+            Assert.That(Run("ClockworkWall"), Is.True);
+            var context = NpcKnowledgeContextBuilder.Build("Alice", "Room02", State, true,
+                new HintRequest { Tier = HintTier.Solution - 1, Message = "แผงเฟือง" });
+            Assert.That(context.HintTarget.stepId, Is.EqualTo("set_clockwork"));
+            Assert.That(context.DeterministicHint, Does.Contain("นาทีถัดไป"));
+            Assert.That(context.DeterministicHint, Does.Not.Contain("0301").And.Not.Contain("03:01"));
         }
 
         [Test]

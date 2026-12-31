@@ -72,7 +72,7 @@ MonoBehaviour:
       amount: 0
     isPuzzleAnswer: 0
   - factId: clockwork_wall
-    statement: "แผงเฟืองบนผนังขวาบนหยุดนิ่งเกือบหมด เหลือเฟืองเล็กสุดที่ยังขยับ ใต้แผงสลักว่า 'กลไกนี้นับสิ่งที่ยังมาไม่ถึง มิใช่สิ่งที่ผ่านพ้นไปแล้ว'"
+    statement: "แผงเฟืองบนผนังขวาบนหยุดนิ่งเกือบหมด เหลือเฟืองเล็กสุดที่ยังขยับ ใต้แผงสลักว่า 'เมื่อทุกเรือนหลับใหล กลไกนี้ยังรอนาทีถัดไปที่ไม่เคยมาถึง'"
     revealedWhen:
     - type: 0
       targetId: inspected_clockwork
@@ -262,7 +262,7 @@ MonoBehaviour:
     topicTerms: ["แผงเฟือง", "เฟือง", "clockwork"]
     requiredEvidence: []
   - stepId: set_clockwork
-    summary: "ตั้งเวลาบนแผงเฟืองเป็นเวลาที่ยังมาไม่ถึง"
+    summary: "ตั้งเวลาบนแผงเฟืองเป็นนาทีถัดไปที่ยังมาไม่ถึง"
     interactionId: set_clockwork
     availableWhen:
     - type: 0
@@ -276,8 +276,8 @@ MonoBehaviour:
       targetId: clockwork_set
       amount: 0
     vagueHint: "แผงเฟืองบนผนังมีช่องให้ตั้งค่าอะไรบางอย่าง"
-    normalHint: "นาฬิกาที่ห้องทำงานหยุดที่ตีสาม ...แผงนี้นับสิ่งที่ยังมาไม่ถึง"
-    explicitHint: "เวลาที่ยังมาไม่ถึง คือเวลาหลังจากที่ทุกเรือนหยุด"
+    normalHint: "นาฬิกาที่ห้องทำงานหยุดที่ตีสาม ...แผงนี้รอเวลาที่ยังมาไม่ถึง"
+    explicitHint: "แผงนี้รอนาทีถัดไป ...นาทีเดียวหลังจากที่นาฬิกาห้องทำงานหยุด"
     nudgeHint: "ที่นี่มีเรื่องของเวลาเต็มไปหมด"
     solutionHint: "ตั้งเป็น 0301"
     branchId: B
